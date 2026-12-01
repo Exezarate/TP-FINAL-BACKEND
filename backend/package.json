@@ -1,0 +1,32 @@
+{
+  "name": "taller-pro-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test test/api.test.js",
+    "test:browser": "node --test test/browser.test.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.19.0",
+    "nodemailer": "^8.0.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.2.0",
+    "playwright-core": "^1.65.1",
+    "smtp-server": "^3.21.8",
+    "supertest": "^7.1.4"
+  }
+}
