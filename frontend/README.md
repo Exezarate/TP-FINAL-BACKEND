@@ -43,4 +43,4 @@ npm run build
 npm run preview
 ```
 
-Importá el repositorio de GitHub en Vercel. Elegí Vite y establecé `frontend` como **Root Directory**. Configurá `VITE_API_URL` con el dominio HTTPS de Render seguido de `/api` y ejecutá el despliegue. La carpeta de salida es `dist`. La reescritura incluida en `vercel.json` permite abrir rutas internas, incluido el enlace de verificación. El origen elegido en Vercel debe coincidir con `FRONTEND_URL` del backend. [Vite en Vercel](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas).
+Importá el repositorio de GitHub en Vercel. Elegí Vite y establecé `frontend` como **Root Directory**. Configurá `VITE_API_URL` con el dominio HTTPS de la API seguido de `/api` y ejecutá el despliegue. La carpeta de salida es `dist`. La reescritura incluida en `vercel.json` permite abrir rutas internas, incluido el enlace de verificación. El origen elegido en Vercel debe coincidir con `FRONTEND_URL` del backend. [Vite en Vercel](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas).

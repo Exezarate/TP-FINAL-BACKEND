@@ -45,7 +45,7 @@ export function readConfig(env = process.env) {
     frontendOrigin: frontendUrl.origin,
     workshopEmails: new Set((env.WORKSHOP_ALLOWED_EMAILS || '')
       .split(',').map(normalizeEmail).filter(Boolean)),
-    trustProxy: env.RENDER === 'true' ? 1 : false,
+    trustProxy: env.RENDER === 'true' || env.VERCEL === '1' ? 1 : false,
     smtp: {
       host: required(env, 'EMAIL_HOST'),
       port: port(env.EMAIL_PORT || '587', 'EMAIL_PORT'),

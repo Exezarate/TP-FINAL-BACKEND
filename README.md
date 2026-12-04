@@ -16,14 +16,12 @@ El [diseño de la Fase 1](FASE-1.md) contiene el modelo, las relaciones, las reg
 3. En otra terminal, dentro de `frontend`, instalá con `npm ci`. Copiá `.env.example` a `.env` y ejecutá `npm run dev`.
 4. Abrí la URL local que informa Vite, registrá tu cuenta, verificá el enlace del buzón e iniciá sesión. Cargá una categoría y un cliente antes de agregar el primer dispositivo y la orden.
 
-## Publicación
+## Publicación en Vercel
 
-1. Cargá este proyecto en un repositorio de GitHub y vinculalo con [Render](https://render.com/docs/monorepo-support). Podés aplicar `render.yaml` como Blueprint o crear un Web Service para Node con **Root Directory** `backend`, **Build Command** `npm ci --omit=dev`, **Start Command** `npm start` y **Health Check Path** `/api/health`.
-2. Reservá la URL del frontend en Vercel y configurala como `FRONTEND_URL` en Render. Completá también la conexión a Atlas, los correos habilitados y las variables SMTP. Render debe poder comunicarse con Atlas y con el servidor de correo.
-3. Importá el mismo repositorio en [Vercel](https://vercel.com/docs/frameworks/frontend/vite) con **Root Directory** `frontend` y preset Vite. Configurá `VITE_API_URL` con la URL HTTPS asignada al backend y el sufijo `/api`.
-4. Comprobá la respuesta de `/api/health` y abrí `/verificar-correo` directamente en el dominio de Vercel. Registrá una cuenta de prueba y verificá que el mensaje llegue al buzón configurado.
-
-El Blueprint selecciona el plan gratuito para el backend. Render bloquea el tráfico SMTP de ese plan en los puertos 25, 465 y 587. Antes de publicar, elegí un transporte SMTP que funcione desde el plan elegido y comprobá el envío con ese entorno. [Reglas SMTP de Render](https://render.com/articles/can-i-send-email-over-smtp-from-render).
+1. Importá el mismo repositorio de GitHub dos veces como proyectos de Vercel. Usá **Root Directory** backend con el preset Express y **Root Directory** frontend con el preset Vite.
+2. En el proyecto de la API, cargá las variables del [README del backend](backend/README.md). MongoDB Atlas debe admitir transacciones y ser accesible desde el entorno de la API. El proveedor SMTP debe aceptar conexiones desde Vercel.
+3. En el proyecto web, configurá VITE_API_URL con la URL HTTPS de la API seguida de /api. En la API, configurá FRONTEND_URL con el origen público del frontend. Volvé a desplegar tras cargar esos valores.
+4. Comprobá /api/health, la apertura directa de /verificar-correo y un registro completo con un buzón real.
 
 ## Registro de avance
 

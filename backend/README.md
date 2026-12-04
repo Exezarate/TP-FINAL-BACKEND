@@ -51,7 +51,7 @@ Las rutas enlazan middlewares y controladores. Los validadores comprueban campos
 
 Las órdenes empiezan en `RECEIVED`. Para comenzar la reparación se requiere presupuesto y para finalizarla se requiere costo final. La cancelación deja un motivo en el historial. La salida de un repuesto actualiza stock y movimiento dentro de la misma transacción. Los importes **ARS** se envían como cadenas decimales. El [contrato de la Fase 1](../FASE-1.md) detalla los estados, filtros y reglas de baja.
 
-## API y ejemplos
+## Endpoints
 
 La API usa el prefijo `/api`. Los listados reciben `page` y `limit`, con límite máximo de 100. Los ejemplos de cada endpoint están en la [colección Postman](postman/Taller%20PRO.postman_collection.json).
 
@@ -99,6 +99,12 @@ npm run test:browser
 ```
 
 Las suites levantan un replica set descartable y un servidor SMTP local para comprobar la entrega de los enlaces. La primera ejecución puede descargar el binario oficial de MongoDB. La suite de navegador necesita las dependencias de `frontend` instaladas. En Windows usa Microsoft Edge. Podés indicar otro ejecutable Chromium con `TALLER_PRO_BROWSER`. El entorno de pruebas se borra al terminar. Las suites no usan Atlas ni un buzón de producción.
+
+## Despliegue en Vercel
+
+Importá el repositorio con **Root Directory** backend y preset Express. El archivo index.js exporta la aplicación para Vercel Functions y abre la conexión a MongoDB al recibir la primera solicitud. En Vercel, agregá MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, FRONTEND_URL, WORKSHOP_ALLOWED_EMAILS, EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASSWORD y EMAIL_FROM. Usá el origen real del frontend, una base dedicada y un remitente autorizado.
+
+Probá GET /api/health después del despliegue. El estado 200 confirma la conexión y el estado 503 indica que falta configurar la API o que la base no responde. Completá el registro y la verificación con un correo de prueba antes de dar por habilitado el servicio. [Express en Vercel](https://vercel.com/docs/frameworks/backend/express).
 
 ## Despliegue en Render y Atlas
 
