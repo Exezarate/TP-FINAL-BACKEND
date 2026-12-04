@@ -1,6 +1,8 @@
 import nodemailer from 'nodemailer';
 
 export function createMailer(smtp, frontendOrigin) {
+  if (!smtp) return null;
+
   const transport = nodemailer.createTransport({
     host: smtp.host,
     port: smtp.port,

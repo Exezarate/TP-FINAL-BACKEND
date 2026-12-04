@@ -104,7 +104,7 @@ Las suites levantan un replica set descartable y un servidor SMTP local para com
 
 Importá el repositorio con **Root Directory** backend y preset Express. El archivo index.js exporta la aplicación para Vercel Functions y abre la conexión a MongoDB al recibir la primera solicitud. En Vercel, agregá MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, FRONTEND_URL, WORKSHOP_ALLOWED_EMAILS, EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASSWORD y EMAIL_FROM. Usá el origen real del frontend, una base dedicada y un remitente autorizado.
 
-Probá GET /api/health después del despliegue. El estado 200 confirma la conexión y el estado 503 indica que falta configurar la API o que la base no responde. Completá el registro y la verificación con un correo de prueba antes de dar por habilitado el servicio. [Express en Vercel](https://vercel.com/docs/frameworks/backend/express).
+Probá GET /api/health después del despliegue. El estado 200 confirma la conexión y el estado 503 indica que falta configurar la API o que la base no responde. El registro y el reenvío requieren un proveedor SMTP. Mientras falte esa configuración, devuelven 503 con el código EMAIL_UNAVAILABLE y el registro no crea cuentas pendientes. Probá la verificación con un correo propio al configurar el proveedor. [Express en Vercel](https://vercel.com/docs/frameworks/backend/express).
 
 ## Despliegue en Render y Atlas
 

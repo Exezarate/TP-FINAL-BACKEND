@@ -31,11 +31,11 @@ export function readConfig(env = process.env) {
     throw new Error('FRONTEND_URL debe ser una URL HTTP o HTTPS.');
   }
 
+  const emailHost = env.EMAIL_HOST?.trim();
+  const emailFrom = env.EMAIL_FROM?.trim();
   const emailUser = env.EMAIL_USER?.trim();
   const emailPassword = env.EMAIL_PASSWORD;
-  if (Boolean(emailUser) !== Boolean(emailPassword)) {
-    throw new Error('Configurá EMAIL_USER y EMAIL_PASSWORD en conjunto.');
-  }
+  const emailConfigured = emailHost && emailFrom && Boolean(emailUser) === Boolean(emailPassword);
 
   return {
     port: port(env.PORT || '3000', 'PORT'),
@@ -46,13 +46,13 @@ export function readConfig(env = process.env) {
     workshopEmails: new Set((env.WORKSHOP_ALLOWED_EMAILS || '')
       .split(',').map(normalizeEmail).filter(Boolean)),
     trustProxy: env.RENDER === 'true' || env.VERCEL === '1' ? 1 : false,
-    smtp: {
-      host: required(env, 'EMAIL_HOST'),
+    smtp: emailConfigured ? {
+      host: emailHost,
       port: port(env.EMAIL_PORT || '587', 'EMAIL_PORT'),
       user: emailUser,
       password: emailPassword,
-      from: required(env, 'EMAIL_FROM'),
+      from: emailFrom,
       requireTLS: env.NODE_ENV === 'production',
-    },
+    } : null,
   };
 }

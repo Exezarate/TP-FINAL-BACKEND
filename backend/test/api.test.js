@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
+import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
 import { startHarness, testEmail, testPassword, testSecret } from '../test-support/harness.js';
 
@@ -302,4 +303,15 @@ test('la cancelación concurrente con un repuesto preserva stock e historial', a
   const consumed = part.status === 201 ? 1 : 0;
   assert.equal(linked.body.pagination.total, consumed);
   assert.equal(available.body.data.stock, 1 - consumed);
+});
+
+test('la API sigue disponible sin SMTP y el registro no crea cuentas pendientes', async () => {
+  const apiWithoutMail = request(createApp({ config: harness.config, mailer: null }));
+  const email = 'sin-smtp@example.test';
+  await apiWithoutMail.get('/api/health').expect(200, { data: { ready: true } });
+  const registered = await apiWithoutMail.post('/api/auth/register').send(account(email)).expect(503);
+  assert.equal(registered.body.error.code, 'EMAIL_UNAVAILABLE');
+  const resent = await apiWithoutMail.post('/api/auth/resend-verification').send({ email }).expect(503);
+  assert.equal(resent.body.error.code, 'EMAIL_UNAVAILABLE');
+  assert.equal(await User.exists({ email }), null);
 });

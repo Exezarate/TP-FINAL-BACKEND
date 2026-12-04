@@ -37,6 +37,12 @@ export function createAuthService(config, mailer) {
     };
   }
 
+  function requireVerificationMail() {
+    if (!mailer) {
+      throw new HttpError(503, 'EMAIL_UNAVAILABLE', 'El correo de verificación todavía no está configurado.');
+    }
+  }
+
   async function sendVerification(to, token) {
     try {
       await mailer.verification({ to, token });
@@ -50,6 +56,7 @@ export function createAuthService(config, mailer) {
       if (password !== confirmPassword) {
         throw invalid('confirmPassword', 'Las contraseñas deben coincidir.');
       }
+      requireVerificationMail();
       if (await users.findUserByEmail(email)) return;
       const verification = buildVerification();
       const passwordHash = await bcrypt.hash(password, bcryptRounds);
@@ -63,6 +70,7 @@ export function createAuthService(config, mailer) {
     },
 
     async resend(email) {
+      requireVerificationMail();
       const verification = buildVerification();
       if (await users.rotateToken(email, verification.record)) {
         await sendVerification(email, verification.token);
