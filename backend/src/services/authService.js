@@ -37,9 +37,22 @@ export function createAuthService(config, mailer) {
     };
   }
 
-  function requireVerificationMail() {
+  function mailUnavailable(error) {
+    console.error('Falló el servicio de correo de verificación.', {
+      code: error.code || 'MAIL_ERROR',
+      responseCode: Number.isInteger(error.responseCode) ? error.responseCode : null,
+    });
+    return new HttpError(503, 'EMAIL_UNAVAILABLE', 'No pudimos enviar el correo de verificación. Volvé a intentar.');
+  }
+
+  async function requireVerificationMail() {
     if (!mailer) {
       throw new HttpError(503, 'EMAIL_UNAVAILABLE', 'El correo de verificación todavía no está configurado.');
+    }
+    try {
+      await mailer.verify();
+    } catch (error) {
+      throw mailUnavailable(error);
     }
   }
 
@@ -47,7 +60,7 @@ export function createAuthService(config, mailer) {
     try {
       await mailer.verification({ to, token });
     } catch (error) {
-      console.error('Falló el envío del correo de verificación.', { code: error.code || 'MAIL_ERROR' });
+      throw mailUnavailable(error);
     }
   }
 
@@ -60,7 +73,7 @@ export function createAuthService(config, mailer) {
       if (password !== confirmPassword) {
         throw invalid('confirmPassword', 'Las contraseñas deben coincidir.');
       }
-      requireVerificationMail();
+      await requireVerificationMail();
       if (await users.findUserByEmail(email)) return;
       const verification = buildVerification();
       const passwordHash = await bcrypt.hash(password, bcryptRounds);
@@ -74,7 +87,7 @@ export function createAuthService(config, mailer) {
     },
 
     async resend(email) {
-      requireVerificationMail();
+      await requireVerificationMail();
       const verification = buildVerification();
       if (await users.rotateToken(email, verification.record)) {
         await sendVerification(email, verification.token);

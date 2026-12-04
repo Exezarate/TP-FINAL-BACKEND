@@ -34,7 +34,9 @@ export function readConfig(env = process.env) {
   const emailHost = env.EMAIL_HOST?.trim();
   const emailFrom = env.EMAIL_FROM?.trim();
   const emailUser = env.EMAIL_USER?.trim();
-  const emailPassword = env.EMAIL_PASSWORD;
+  const emailPassword = emailHost?.toLowerCase() === 'smtp.gmail.com'
+    ? env.EMAIL_PASSWORD?.replace(/\s+/g, '')
+    : env.EMAIL_PASSWORD;
   const emailConfigured = emailHost && emailFrom && Boolean(emailUser) === Boolean(emailPassword);
 
   return {

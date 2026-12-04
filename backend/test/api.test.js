@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { readConfig } from '../src/config/env.js';
 import { User } from '../src/models/User.js';
 import { startHarness, testEmail, testPassword, testSecret } from '../test-support/harness.js';
 
@@ -303,6 +304,30 @@ test('la API sigue disponible sin SMTP y el registro no crea cuentas pendientes'
   assert.equal(registered.body.error.code, 'EMAIL_UNAVAILABLE');
   const resent = await apiWithoutMail.post('/api/auth/resend-verification').send({ email }).expect(503);
   assert.equal(resent.body.error.code, 'EMAIL_UNAVAILABLE');
+  assert.equal(await User.exists({ email }), null);
+});
+
+test('acepta la clave de aplicación de Gmail con espacios y comprueba la conexión SMTP', async () => {
+  const env = {
+    MONGODB_URI: 'mongodb://127.0.0.1:27017/taller_pro_test',
+    JWT_SECRET: testSecret,
+    FRONTEND_URL: harness.config.frontendOrigin,
+    EMAIL_HOST: 'smtp.gmail.com',
+    EMAIL_FROM: testEmail,
+    EMAIL_USER: testEmail,
+    EMAIL_PASSWORD: 'abcd efgh ijkl mnop',
+  };
+  assert.equal(readConfig(env).smtp.password, 'abcdefghijklmnop');
+  assert.equal(readConfig({ ...env, EMAIL_HOST: 'smtp.example.test' }).smtp.password, env.EMAIL_PASSWORD);
+  const email = 'smtp-rechazado@example.test';
+  const unauthorizedMail = {
+    async verify() {
+      throw Object.assign(new Error('Credenciales SMTP rechazadas'), { code: 'EAUTH', responseCode: 535 });
+    },
+  };
+  const client = request(createApp({ config: harness.config, mailer: unauthorizedMail }));
+  const result = await client.post('/api/auth/register').send(account(email)).expect(503);
+  assert.equal(result.body.error.code, 'EMAIL_UNAVAILABLE');
   assert.equal(await User.exists({ email }), null);
 });
 
