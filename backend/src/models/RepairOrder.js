@@ -14,7 +14,8 @@ const statusEventSchema = new Schema({
 }, { _id: false });
 
 const repairOrderSchema = new Schema({
-  orderNumber: { type: String, required: true, unique: true },
+  workshop: { type: String, default: null, select: false },
+  orderNumber: { type: String, required: true },
   customer: { type: Schema.Types.ObjectId, ref: 'Customer', required: true },
   device: { type: Schema.Types.ObjectId, ref: 'Device', required: true },
   category: { type: Schema.Types.ObjectId, ref: 'Category', required: true },
@@ -29,10 +30,11 @@ const repairOrderSchema = new Schema({
   revision: { type: Number, default: 0, select: false },
 }, { timestamps: true });
 
-repairOrderSchema.index({ createdAt: -1, _id: -1 });
-repairOrderSchema.index({ customer: 1, createdAt: -1, _id: -1 });
-repairOrderSchema.index({ device: 1, createdAt: -1, _id: -1 });
-repairOrderSchema.index({ status: 1, createdAt: -1, _id: -1 });
-repairOrderSchema.index({ category: 1 });
+repairOrderSchema.index({ workshop: 1, orderNumber: 1 }, { unique: true });
+repairOrderSchema.index({ workshop: 1, createdAt: -1, _id: -1 });
+repairOrderSchema.index({ workshop: 1, customer: 1, createdAt: -1, _id: -1 });
+repairOrderSchema.index({ workshop: 1, device: 1, createdAt: -1, _id: -1 });
+repairOrderSchema.index({ workshop: 1, status: 1, createdAt: -1, _id: -1 });
+repairOrderSchema.index({ workshop: 1, category: 1 });
 
 export const RepairOrder = model('RepairOrder', repairOrderSchema);

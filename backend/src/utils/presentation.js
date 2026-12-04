@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 
 const internalFields = new Set([
   '__v', 'revision', 'nameKey', 'statusHistory', 'password', 'verificationTokenHash',
-  'verificationTokenExpires', 'idempotencyKey',
+  'verificationTokenExpires', 'idempotencyKey', 'workshop',
 ]);
 
 export function present(value) {

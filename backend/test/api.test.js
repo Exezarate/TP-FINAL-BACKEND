@@ -94,16 +94,6 @@ test('registro, SMTP, reenvío, vencimiento y JWT con acceso operativo', async (
   assert.equal(blockedOrigin.headers['access-control-allow-origin'], undefined);
 });
 
-test('una cuenta verificada sin habilitación puede consultar su perfil', async () => {
-  const email = 'externo@example.test';
-  await http.post('/api/auth/register').send(account(email)).expect(202);
-  await http.post('/api/auth/verify-email').send({ token: harness.tokenFor(email) }).expect(200);
-  const { body } = await http.post('/api/auth/login').send({ email, password: testPassword }).expect(200);
-  const header = `Bearer ${body.data.token}`;
-  assert.equal(body.data.user.canAccessWorkshop, false);
-  await http.get('/api/auth/me').set('Authorization', header).expect(200);
-  await http.get('/api/customers').set('Authorization', header).expect(403);
-});
 
 test('CRUD del catálogo, búsquedas, unicidad y protección de referencias', async () => {
   const { customer, category, device, product, productInput } = await setup();
@@ -314,4 +304,65 @@ test('la API sigue disponible sin SMTP y el registro no crea cuentas pendientes'
   const resent = await apiWithoutMail.post('/api/auth/resend-verification').send({ email }).expect(503);
   assert.equal(resent.body.error.code, 'EMAIL_UNAVAILABLE');
   assert.equal(await User.exists({ email }), null);
+});
+
+test('una cuenta verificada usa un taller propio y sus registros quedan aislados', async () => {
+  const legacy = await setup();
+  const legacyOrder = await create('/repairs', {
+    customerId: legacy.customer.id, deviceId: legacy.device.id, categoryId: legacy.category.id,
+    problemDescription: 'Orden del taller anterior',
+  });
+  await stock({ productId: legacy.product.id, type: 'ENTRY', quantity: 3, reason: 'Inventario del taller anterior' }).expect(201);
+  const legacyDeviceInput = {
+    customerId: legacy.customer.id, type: 'Notebook', brand: 'Marca', model: 'Modelo', serialNumber: 'SERIE-1',
+  };
+  await authorized('put', `/devices/${legacy.device.id}`).send(legacyDeviceInput).expect(200);
+
+  const email = 'personal@example.test';
+  await http.post('/api/auth/register').send(account(email)).expect(202);
+  await http.post('/api/auth/login').send({ email, password: testPassword }).expect(403);
+  await http.post('/api/auth/verify-email').send({ token: harness.tokenFor(email) }).expect(200);
+  const { body } = await http.post('/api/auth/login').send({ email, password: testPassword }).expect(200);
+  assert.equal(body.data.user.canAccessWorkshop, true);
+  const personal = (method, path) => http[method](`/api${path}`).set('Authorization', `Bearer ${body.data.token}`);
+  const dashboard = await personal('get', '/dashboard').expect(200);
+  assert.equal(dashboard.body.data.metrics.customers, 0);
+  assert.equal(dashboard.body.data.metrics.products, 0);
+  assert.equal(dashboard.body.data.metrics.totalOrders, 0);
+  assert.equal(dashboard.body.data.recentStockMovements.length, 0);
+
+  await personal('get', `/customers/${legacy.customer.id}`).expect(404);
+  await personal('get', `/repairs/${legacyOrder.id}/history`).expect(404);
+  await personal('delete', `/products/${legacy.product.id}`).expect(404);
+  await personal('post', '/devices').send(legacyDeviceInput).expect(422);
+  await personal('post', '/products').send(legacy.productInput).expect(422);
+  await personal('post', '/stock-movements').set('Idempotency-Key', movementKey())
+    .send({ productId: legacy.product.id, type: 'ENTRY', quantity: 5, reason: 'Producto ajeno' }).expect(422);
+  await personal('post', '/customers').send({ name: 'Inválido', phone: '555-0191', workshop: null }).expect(422);
+
+  const own = async (path, data) => (await personal('post', path).send(data).expect(201)).body.data;
+  const customer = await own('/customers', { name: 'Cliente personal', email: 'cliente@example.test' });
+  const category = await own('/categories', { name: legacy.category.name });
+  const device = await own('/devices', { ...legacyDeviceInput, customerId: customer.id });
+  const product = await own('/products', { ...legacy.productInput, categoryId: category.id });
+  const order = await own('/repairs', {
+    customerId: customer.id, deviceId: device.id, categoryId: category.id,
+    problemDescription: 'Orden personal',
+  });
+  assert.equal(order.orderNumber, 'TP-000001');
+  assert.equal(customer.workshop, undefined);
+  const history = await personal('get', `/repairs/${order.id}/history`).expect(200);
+  assert.equal(history.body.data[0].to, 'RECEIVED');
+
+  await personal('post', '/stock-movements').set('Idempotency-Key', movementKey())
+    .send({ productId: product.id, type: 'ENTRY', quantity: 2, reason: 'Inventario personal' }).expect(201);
+  const stocks = await personal('get', '/stock-movements').expect(200);
+  assert.equal(stocks.body.pagination.total, 1);
+  assert.equal(stocks.body.data[0].product.id, product.id);
+  await authorized('get', `/customers/${customer.id}`).expect(404);
+  const oldProduct = await authorized('get', `/products/${legacy.product.id}`).expect(200);
+  assert.equal(oldProduct.body.data.stock, 3);
+  const recents = await personal('get', '/dashboard').expect(200);
+  assert.equal(recents.body.data.metrics.totalOrders, 1);
+  assert.equal(recents.body.data.recentOrders[0].id, order.id);
 });

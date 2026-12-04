@@ -32,7 +32,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 | `EMAIL_USER` y `EMAIL_PASSWORD` | Credenciales SMTP. Se completan juntas. Un buzón local sin autenticación puede dejar ambas vacías. |
 | `EMAIL_FROM` | Remitente autorizado por el proveedor. |
 | `FRONTEND_URL` | Origen del frontend para CORS y enlaces de correo. |
-| `WORKSHOP_ALLOWED_EMAILS` | Correos con acceso operativo, separados por comas. Una lista vacía mantiene cerrado el acceso operativo. |
+| `WORKSHOP_ALLOWED_EMAILS` | Lista opcional, separada por comas, de quienes conservan acceso al taller compartido anterior. Cada cuenta verificada fuera de esa lista accede a su propio taller. |
 
 ## Arquitectura y datos
 
@@ -64,7 +64,7 @@ La API usa el prefijo `/api`. Los listados reciben `page` y `limit`, con límite
 | Stock | `GET`, `POST /stock-movements`, `GET /stock-movements/:id` |
 | Dashboard | `GET /dashboard` |
 
-Usá el enlace recibido para verificar el correo, luego iniciá sesión con `POST /api/auth/login`. Las rutas operativas reciben `Authorization: Bearer <JWT>` y verifican que el correo pertenezca al equipo habilitado.
+Usá el enlace recibido para verificar el correo, luego iniciá sesión con `POST /api/auth/login`. Las rutas operativas reciben `Authorization: Bearer <JWT>` y consultan únicamente el taller de la cuenta autenticada.
 
 Ejemplo de `POST /api/customers`
 
@@ -102,7 +102,7 @@ Las suites levantan un replica set descartable y un servidor SMTP local para com
 
 ## Despliegue en Vercel
 
-Importá el repositorio con **Root Directory** backend y preset Express. El archivo index.js exporta la aplicación para Vercel Functions y abre la conexión a MongoDB al recibir la primera solicitud. En Vercel, agregá MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, FRONTEND_URL, WORKSHOP_ALLOWED_EMAILS, EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASSWORD y EMAIL_FROM. Usá el origen real del frontend, una base dedicada y un remitente autorizado.
+Importá el repositorio con **Root Directory** backend y preset Express. El archivo index.js exporta la aplicación para Vercel Functions y abre la conexión a MongoDB al recibir la primera solicitud. En Vercel, agregá MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, FRONTEND_URL, EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASSWORD y EMAIL_FROM. Usá el origen real del frontend, una base dedicada y un remitente autorizado.
 
 Probá GET /api/health después del despliegue. El estado 200 confirma la conexión y el estado 503 indica que falta configurar la API o que la base no responde. El registro y el reenvío requieren un proveedor SMTP. Mientras falte esa configuración, devuelven 503 con el código EMAIL_UNAVAILABLE y el registro no crea cuentas pendientes. Probá la verificación con un correo propio al configurar el proveedor. [Express en Vercel](https://vercel.com/docs/frameworks/backend/express).
 

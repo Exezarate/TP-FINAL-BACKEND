@@ -37,6 +37,6 @@ export function operationalRoutes() {
   router.get('/stock-movements/:id', validateId, stockController.get);
   router.post('/stock-movements', requireIdempotency, validateBody(bodyFields.movement), stockController.create);
 
-  router.get('/dashboard', async (_req, res) => send(res, await getDashboard()));
+  router.get('/dashboard', async (req, res) => send(res, await getDashboard(req.workshop)));
   return router;
 }

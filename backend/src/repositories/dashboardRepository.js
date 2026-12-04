@@ -3,17 +3,18 @@ import { Product } from '../models/Product.js';
 import { RepairOrder } from '../models/RepairOrder.js';
 import { StockMovement } from '../models/StockMovement.js';
 import { lowStockFilter } from './catalogRepository.js';
-import { recentFirst } from './shared.js';
+import { recentFirst, workshopFilter } from './shared.js';
 
-export async function readDashboard() {
+export async function readDashboard(workshop) {
+  const scope = workshopFilter(workshop);
   const [statuses, customers, products, lowStockProducts, recentOrders, recentStockMovements] = await Promise.all([
-    RepairOrder.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
-    Customer.countDocuments(),
-    Product.countDocuments(),
-    Product.countDocuments(lowStockFilter),
-    RepairOrder.find().select('orderNumber status customer device createdAt').sort(recentFirst).limit(5)
+    RepairOrder.aggregate([{ $match: scope }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+    Customer.countDocuments(scope),
+    Product.countDocuments(scope),
+    Product.countDocuments({ ...scope, ...lowStockFilter }),
+    RepairOrder.find(scope).select('orderNumber status customer device createdAt').sort(recentFirst).limit(5)
       .populate('customer', 'name').populate('device', 'brand model').lean(),
-    StockMovement.find().select('product type quantity newStock createdAt').sort(recentFirst).limit(5)
+    StockMovement.find(scope).select('product type quantity newStock createdAt').sort(recentFirst).limit(5)
       .populate('product', 'name sku').lean(),
   ]);
   return { statuses, customers, products, lowStockProducts, recentOrders, recentStockMovements };

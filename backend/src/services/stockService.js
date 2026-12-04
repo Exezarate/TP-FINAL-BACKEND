@@ -6,8 +6,8 @@ import { conflict, invalid, notFound } from '../utils/httpError.js';
 
 export const listMovements = movements.listMovements;
 
-export async function getMovement(id) {
-  const movement = await movements.findMovement(id);
+export async function getMovement(workshop, id) {
+  const movement = await movements.findMovement(workshop, id);
   if (!movement) throw notFound('el movimiento');
   return movement;
 }
@@ -34,24 +34,24 @@ function calculateStock({ type, quantity }, previousStock) {
   return newStock;
 }
 
-export async function registerMovement(input, user, idempotencyKey) {
+export async function registerMovement(workshop, input, user, idempotencyKey) {
   try {
     return await transaction(async (session) => {
-      const existing = await movements.findMovementByKey(user, idempotencyKey, session);
+      const existing = await movements.findMovementByKey(workshop, user, idempotencyKey, session);
       if (existing) return matchRequest(existing, input);
 
-      if (input.repairOrderId && !await lockRepair(input.repairOrderId, session, 'IN_REPAIR')) {
-        if (!await findRepair(input.repairOrderId).session(session)) throw notFound('la orden');
+      if (input.repairOrderId && !await lockRepair(workshop, input.repairOrderId, session, 'IN_REPAIR')) {
+        if (!await findRepair(workshop, input.repairOrderId).session(session)) throw notFound('la orden');
         throw conflict('REPAIR_NOT_IN_PROGRESS', 'Los repuestos se registran mientras la orden está en reparación.');
       }
 
-      const product = await lockCatalog('products', input.productId, session);
+      const product = await lockCatalog(workshop, 'products', input.productId, session);
       if (!product) throw invalid('productId', 'El producto seleccionado ya no existe.');
       const previousStock = product.stock;
       const newStock = calculateStock(input, previousStock);
-      const update = await movements.updateProductStock(input.productId, previousStock, newStock, session);
+      const update = await movements.updateProductStock(workshop, input.productId, previousStock, newStock, session);
       if (update.matchedCount !== 1) throw conflict('STOCK_CHANGED', 'El stock cambió durante la operación. Volvé a intentar.');
-      const record = await movements.createMovement({
+      const record = await movements.createMovement(workshop, {
         product: input.productId,
         type: input.type,
         quantity: input.quantity,
@@ -66,7 +66,7 @@ export async function registerMovement(input, user, idempotencyKey) {
     });
   } catch (error) {
     if (error.code !== 11000) throw error;
-    const existing = await movements.findMovementByKey(user, idempotencyKey);
+    const existing = await movements.findMovementByKey(workshop, user, idempotencyKey);
     if (!existing) throw error;
     return matchRequest(existing, input);
   }

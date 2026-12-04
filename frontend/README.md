@@ -34,7 +34,7 @@ En `.env`, configurá `VITE_API_URL` con la dirección del backend incluido el p
 - Inventario con productos, categorías y movimientos de stock.
 - Perfil de usuario con estado de verificación y acceso al taller.
 
-Las pantallas consultan la API mediante Axios. El frontend guarda el JWT en memoria y lo envía como Bearer. Al recargar o al vencer el token se debe volver a iniciar sesión. Un correo verificado y habilitado en el backend permite acceder a los datos del taller. Los formularios presentan los errores devueltos por la API y las escrituras de stock usan una clave de idempotencia por operación.
+Las pantallas consultan la API mediante Axios. El frontend guarda el JWT en memoria y lo envía como Bearer. Al recargar o al vencer el token se debe volver a iniciar sesión. Cualquier cuenta con correo verificado permite acceder a su propio taller. Los formularios presentan los errores devueltos por la API y las escrituras de stock usan una clave de idempotencia por operación.
 
 ## Compilación y despliegue en Vercel
 

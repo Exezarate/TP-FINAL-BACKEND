@@ -1,6 +1,7 @@
 import { Schema, model } from 'mongoose';
 
 const customerSchema = new Schema({
+  workshop: { type: String, default: null, select: false },
   name: { type: String, required: true },
   phone: String,
   email: String,
@@ -9,6 +10,6 @@ const customerSchema = new Schema({
   revision: { type: Number, default: 0, select: false },
 }, { timestamps: true });
 
-customerSchema.index({ createdAt: -1, _id: -1 });
+customerSchema.index({ workshop: 1, createdAt: -1, _id: -1 });
 
 export const Customer = model('Customer', customerSchema);

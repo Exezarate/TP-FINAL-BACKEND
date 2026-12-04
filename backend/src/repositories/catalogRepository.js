@@ -5,7 +5,7 @@ import { Product } from '../models/Product.js';
 import { RepairOrder } from '../models/RepairOrder.js';
 import { StockMovement } from '../models/StockMovement.js';
 import { literalSearch } from '../utils/normalize.js';
-import { definedFields, editableFields, lockDocument, paginate } from './shared.js';
+import { definedFields, editableFields, lockDocument, paginate, workshopFilter } from './shared.js';
 
 const collections = {
   customers: { model: Customer, references: [[Device, 'customer'], [RepairOrder, 'customer']] },
@@ -27,9 +27,9 @@ const collections = {
 
 export const lowStockFilter = { $expr: { $lte: ['$stock', '$minimumStock'] } };
 
-export function listCatalog(resource, query) {
+export function listCatalog(workshop, resource, query) {
   const { model, populate } = collections[resource];
-  const filter = definedFields({ customer: query.customer, category: query.category });
+  const filter = { ...workshopFilter(workshop), ...definedFields({ customer: query.customer, category: query.category }) };
   const fields = {
     customers: ['name', 'phone', 'email'],
     devices: ['brand', 'model', 'serialNumber'],
@@ -47,37 +47,37 @@ export function listCatalog(resource, query) {
   return paginate(model, filter, query, populate);
 }
 
-export function findCatalog(resource, id) {
+export function findCatalog(workshop, resource, id) {
   const { model, populate = [] } = collections[resource];
-  return model.findById(id).populate(populate).lean();
+  return model.findOne({ _id: id, ...workshopFilter(workshop) }).populate(populate).lean();
 }
 
-export function lockCatalog(resource, id, session) {
-  return lockDocument(collections[resource].model, { _id: id }, session);
+export function lockCatalog(workshop, resource, id, session) {
+  return lockDocument(collections[resource].model, { _id: id, ...workshopFilter(workshop) }, session);
 }
 
-export async function createCatalog(resource, data, session) {
-  const [record] = await collections[resource].model.create([data], { session });
+export async function createCatalog(workshop, resource, data, session) {
+  const [record] = await collections[resource].model.create([{ ...data, ...workshopFilter(workshop) }], { session });
   return record;
 }
 
-export function updateCatalog(resource, id, data, session) {
-  return collections[resource].model.findByIdAndUpdate(
-    id, editableFields(data), { session, new: true, runValidators: true },
+export function updateCatalog(workshop, resource, id, data, session) {
+  return collections[resource].model.findOneAndUpdate(
+    { _id: id, ...workshopFilter(workshop) }, editableFields(data), { session, new: true, runValidators: true },
   ).lean();
 }
 
-export async function hasCatalogReferences(resource, id, session) {
+export async function hasCatalogReferences(workshop, resource, id, session) {
   for (const [model, foreignKey] of collections[resource].references) {
-    if (await model.exists({ [foreignKey]: id }).session(session)) return true;
+    if (await model.exists({ [foreignKey]: id, ...workshopFilter(workshop) }).session(session)) return true;
   }
   return false;
 }
 
-export function deleteCatalog(resource, id, session) {
-  return collections[resource].model.deleteOne({ _id: id }, { session });
+export function deleteCatalog(workshop, resource, id, session) {
+  return collections[resource].model.deleteOne({ _id: id, ...workshopFilter(workshop) }, { session });
 }
 
-export function countCompletedRepairs(customer) {
-  return RepairOrder.countDocuments({ customer, status: { $in: ['REPAIR_COMPLETED', 'DELIVERED'] } });
+export function countCompletedRepairs(workshop, customer) {
+  return RepairOrder.countDocuments({ ...workshopFilter(workshop), customer, status: { $in: ['REPAIR_COMPLETED', 'DELIVERED'] } });
 }

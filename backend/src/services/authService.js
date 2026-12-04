@@ -32,7 +32,7 @@ export function createAuthService(config, mailer) {
       name: user.name,
       email: user.email,
       isVerified: user.isVerified,
-      canAccessWorkshop: config.workshopEmails.has(user.email),
+      canAccessWorkshop: user.isVerified,
       createdAt: user.createdAt,
     };
   }
@@ -52,6 +52,10 @@ export function createAuthService(config, mailer) {
   }
 
   return {
+    workshopFor(user) {
+      return config.workshopEmails.has(user.email) ? null : user.id;
+    },
+
     async register({ name, email, password, confirmPassword }) {
       if (password !== confirmPassword) {
         throw invalid('confirmPassword', 'Las contraseñas deben coincidir.');

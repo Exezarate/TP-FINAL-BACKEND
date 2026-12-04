@@ -2,7 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
-import { requireAuth, requireWorkshop } from './middlewares/auth.js';
+import { requireAuth } from './middlewares/auth.js';
 import { handleError, notFoundRoute } from './middlewares/errors.js';
 import { authRoutes } from './routes/authRoutes.js';
 import { operationalRoutes } from './routes/operationalRoutes.js';
@@ -30,7 +30,7 @@ export function createApp({ config, mailer }) {
   });
 
   app.use('/api/auth', authRoutes(auth));
-  app.use('/api', requireAuth(auth), requireWorkshop, operationalRoutes());
+  app.use('/api', requireAuth(auth), operationalRoutes());
   app.use(notFoundRoute);
   app.use(handleError);
   return app;

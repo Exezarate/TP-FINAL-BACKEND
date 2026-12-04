@@ -4,25 +4,25 @@ import { send, sendPage } from './respond.js';
 
 export const repairController = {
   async list(req, res) {
-    sendPage(res, await repairs.listRepairs(req.filters));
+    sendPage(res, await repairs.listRepairs(req.workshop, req.filters));
   },
   async get(req, res) {
-    send(res, await repairs.getRepair(req.resourceId));
+    send(res, await repairs.getRepair(req.workshop, req.resourceId));
   },
   async create(req, res) {
-    send(res, await repairs.createRepair(req.input, req.user.id), 201);
+    send(res, await repairs.createRepair(req.workshop, req.input, req.user.id), 201);
   },
   async update(req, res) {
-    send(res, await repairs.updateRepair(req.resourceId, req.input));
+    send(res, await repairs.updateRepair(req.workshop, req.resourceId, req.input));
   },
   async status(req, res) {
-    send(res, await repairs.changeRepairStatus(req.resourceId, req.input, req.user.id));
+    send(res, await repairs.changeRepairStatus(req.workshop, req.resourceId, req.input, req.user.id));
   },
   async history(req, res) {
-    send(res, await repairs.getRepairHistory(req.resourceId));
+    send(res, await repairs.getRepairHistory(req.workshop, req.resourceId));
   },
   async part(req, res) {
-    const { record, replayed } = await registerMovement({
+    const { record, replayed } = await registerMovement(req.workshop, {
       ...req.input, type: 'EXIT', repairOrderId: req.resourceId,
     }, req.user.id, req.idempotencyKey);
     send(res, record, replayed ? 200 : 201);

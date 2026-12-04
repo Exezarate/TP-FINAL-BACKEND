@@ -12,7 +12,7 @@ El [diseño de la Fase 1](FASE-1.md) contiene el modelo, las relaciones, las reg
 ## Inicio local
 
 1. Instalá Node.js 22.12 o superior. Tené disponible MongoDB Atlas o un replica set local y un buzón SMTP de pruebas.
-2. En `backend`, instalá las dependencias con `npm ci`. Copiá `.env.example` a `.env` y completá la conexión, la configuración de correo y un JWT secreto. Agregá tu correo a `WORKSHOP_ALLOWED_EMAILS`. Ejecutá `npm run dev`.
+2. En `backend`, instalá las dependencias con `npm ci`. Copiá `.env.example` a `.env` y completá la conexión, la configuración de correo y un JWT secreto. Ejecutá `npm run dev`.
 3. En otra terminal, dentro de `frontend`, instalá con `npm ci`. Copiá `.env.example` a `.env` y ejecutá `npm run dev`.
 4. Abrí la URL local que informa Vite, registrá tu cuenta, verificá el enlace del buzón e iniciá sesión. Cargá una categoría y un cliente antes de agregar el primer dispositivo y la orden.
 

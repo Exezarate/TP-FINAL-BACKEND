@@ -15,20 +15,20 @@ const transitions = {
 
 export const listRepairs = repairs.listRepairs;
 
-export async function getRepair(id) {
-  const repair = await repairs.findRepair(id);
+export async function getRepair(workshop, id) {
+  const repair = await repairs.findRepair(workshop, id);
   if (!repair) throw notFound('la orden');
   return repair;
 }
 
-export async function getRepairHistory(id) {
-  const history = await repairs.findHistory(id);
+export async function getRepairHistory(workshop, id) {
+  const history = await repairs.findHistory(workshop, id);
   if (!history) throw notFound('la orden');
   return history;
 }
 
-async function ensureCategory(id, session) {
-  if (!await lockCatalog('categories', id, session)) {
+async function ensureCategory(workshop, id, session) {
+  if (!await lockCatalog(workshop, 'categories', id, session)) {
     throw invalid('categoryId', 'La categoría seleccionada ya no existe.');
   }
 }
@@ -42,19 +42,20 @@ function checkCosts(status, fields) {
   }
 }
 
-export function createRepair({ customerId, deviceId, categoryId, ...fields }, user) {
+export async function createRepair(workshop, { customerId, deviceId, categoryId, ...fields }, user) {
+  await repairs.ensureOrderCounter(workshop);
   return transaction(async (session) => {
     // Lock the device before its owner, as in an ownership edit.
-    const device = await lockCatalog('devices', deviceId, session);
+    const device = await lockCatalog(workshop, 'devices', deviceId, session);
     if (!device || String(device.customer) !== customerId) {
       throw invalid('deviceId', 'Seleccioná un dispositivo que pertenezca al cliente.');
     }
-    if (!await lockCatalog('customers', customerId, session)) {
+    if (!await lockCatalog(workshop, 'customers', customerId, session)) {
       throw invalid('customerId', 'El cliente seleccionado ya no existe.');
     }
-    await ensureCategory(categoryId, session);
-    const orderNumber = await repairs.nextOrderNumber(session);
-    return repairs.createRepair({
+    await ensureCategory(workshop, categoryId, session);
+    const orderNumber = await repairs.nextOrderNumber(workshop, session);
+    return repairs.createRepair(workshop, {
       ...fields,
       orderNumber,
       customer: customerId,
@@ -67,22 +68,22 @@ export function createRepair({ customerId, deviceId, categoryId, ...fields }, us
   });
 }
 
-export function updateRepair(id, { categoryId, ...fields }) {
+export function updateRepair(workshop, id, { categoryId, ...fields }) {
   return transaction(async (session) => {
-    const order = await repairs.lockRepair(id, session);
+    const order = await repairs.lockRepair(workshop, id, session);
     if (!order) throw notFound('la orden');
     if (transitions[order.status].length === 0) {
       throw conflict('TERMINAL_REPAIR', 'Las órdenes entregadas o canceladas quedan disponibles para consulta.');
     }
     checkCosts(order.status, fields);
-    await ensureCategory(categoryId, session);
-    return repairs.updateRepair(id, { ...fields, category: categoryId }, session);
+    await ensureCategory(workshop, categoryId, session);
+    return repairs.updateRepair(workshop, id, { ...fields, category: categoryId }, session);
   });
 }
 
-export function changeRepairStatus(id, { expectedStatus, status, reason }, user) {
+export function changeRepairStatus(workshop, id, { expectedStatus, status, reason }, user) {
   return transaction(async (session) => {
-    const order = await repairs.lockRepair(id, session);
+    const order = await repairs.lockRepair(workshop, id, session);
     if (!order) throw notFound('la orden');
     if (order.status !== expectedStatus) {
       throw conflict('STALE_STATUS', 'La orden cambió de estado. Actualizá sus datos y volvé a intentar.');
@@ -92,6 +93,6 @@ export function changeRepairStatus(id, { expectedStatus, status, reason }, user)
     }
     if (status === 'CANCELLED' && !reason) throw invalid('reason', 'Ingresá el motivo de cancelación.');
     checkCosts(status, order);
-    return repairs.appendStatus(id, { changedAt: new Date(), from: order.status, to: status, changedBy: user, reason }, session);
+    return repairs.appendStatus(workshop, id, { changedAt: new Date(), from: order.status, to: status, changedBy: user, reason }, session);
   });
 }
