@@ -74,12 +74,12 @@ export function Dashboard() {
     <QueryState query={data}>{(dashboard) => <div className="dashboard">
       <Alert error={examples.error} />
       {dashboard.hasExampleData && <Alert tone="success">Este taller incluye datos ficticios de ejemplo.</Alert>}
-      {dashboard.canLoadExampleData && !dashboard.metrics.customers && !dashboard.metrics.products && !dashboard.metrics.totalOrders &&
-        <Card title="Probá el taller con ejemplos" actions={
+      {dashboard.canLoadExampleData &&
+        <Card title="Datos de ejemplo" actions={
           <button type="button" className="button" disabled={examples.busy} onClick={loadExamples}>
             {examples.busy ? 'Cargando…' : 'Cargar datos de ejemplo'}
           </button>
-        } />}
+        }><p className="example-card-description">Agregá reparaciones, clientes y repuestos ficticios a tu taller.</p></Card>}
       <div className="overview-title"><h2>Resumen de órdenes</h2><span><CalendarDays size={16} /> {dateLabel(new Date())}</span></div>
       <div className="metric-grid">
         {metrics.map(([key, label, Icon, tone]) => <article className="metric card" key={key}>

@@ -45,6 +45,18 @@ const cases = [
   },
 ];
 
+export function getExamplePreview() {
+  return {
+    orders: cases.map(({ customer, device, problemDescription, states }) => ({
+      id: device.serialNumber, customer, device: `${device.brand} ${device.model}`,
+      problemDescription, status: states.at(-1),
+    })),
+    products: cases.flatMap(({ parts }) => parts.map(({ sku, name, minimumStock, received, used = 0 }) => ({
+      id: sku, sku, name, minimumStock, stock: received - used,
+    }))),
+  };
+}
+
 async function addExampleCase(workshop, session, example, openedAt) {
   const customer = await createCatalog(workshop, 'customers', { name: example.customer, notes: 'Registro ficticio de demostración.' }, session);
   const category = await createCatalog(workshop, 'categories', {

@@ -69,6 +69,7 @@ export function Login() {
     </form>
     <div className="auth-links">
       <p>¿Todavía no tenés cuenta? <Link to="/registro">Registrate</Link></p>
+      <Link to="/demo">Ver demostración</Link>
       <Link to="/ingresar?reenviar=1">Reenviar correo de verificación</Link>
     </div>
   </AuthShell>;
@@ -116,7 +117,10 @@ export function Register() {
           {mutation.busy ? 'Registrando…' : 'Registrarme'}
         </button>
       </form>
-      <div className="auth-links"><p>¿Ya tenés cuenta? <Link to="/ingresar">Ingresá</Link></p></div>
+      <div className="auth-links">
+        <p>¿Ya tenés cuenta? <Link to="/ingresar">Ingresá</Link></p>
+        <Link to="/demo">Ver demostración</Link>
+      </div>
     </>}
   </AuthShell>;
 }

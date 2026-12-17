@@ -3232,6 +3232,57 @@
               "body": "{\n  \"data\": {\n    \"ready\": true\n  }\n}"
             }
           ]
+        },
+        {
+          "name": "Ver datos de demostración",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/examples",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "examples"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Orden y repuesto de ejemplo",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/examples",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "examples"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"orders\": [\n      {\n        \"id\": \"EJ-A32-01\",\n        \"customer\": \"Martina Suárez (ejemplo)\",\n        \"device\": \"Samsung Galaxy A32\",\n        \"problemDescription\": \"La batería se descarga rápidamente y el teléfono se apaga al 20 %.\",\n        \"status\": \"IN_REPAIR\"\n      }\n    ],\n    \"products\": [\n      {\n        \"id\": \"EJ-BAT-A32\",\n        \"name\": \"Batería Galaxy A32 (ejemplo)\",\n        \"sku\": \"EJ-BAT-A32\",\n        \"minimumStock\": 2,\n        \"stock\": 6\n      }\n    ]\n  }\n}"
+            }
+          ]
         }
       ]
     }

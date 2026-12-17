@@ -2,11 +2,13 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
+import { send } from './controllers/respond.js';
 import { requireAuth } from './middlewares/auth.js';
 import { handleError, notFoundRoute } from './middlewares/errors.js';
 import { authRoutes } from './routes/authRoutes.js';
 import { operationalRoutes } from './routes/operationalRoutes.js';
 import { createAuthService } from './services/authService.js';
+import { getExamplePreview } from './services/exampleDataService.js';
 
 export function createApp({ config, mailer }) {
   const app = express();
@@ -29,6 +31,7 @@ export function createApp({ config, mailer }) {
     res.status(ready ? 200 : 503).json({ data: { ready } });
   });
 
+  app.get('/api/examples', (_req, res) => send(res, getExamplePreview()));
   app.use('/api/auth', authRoutes(auth));
   app.use('/api', requireAuth(auth), operationalRoutes());
   app.use(notFoundRoute);

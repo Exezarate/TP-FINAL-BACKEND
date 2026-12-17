@@ -402,6 +402,10 @@ test('los ejemplos se cargan una sola vez en el taller personal y conservan sus 
 
   await http.post('/api/dashboard/examples').expect(401);
   await authorized('post', '/dashboard/examples').expect(409);
+  const { body: { data: preview } } = await http.get('/api/examples').expect(200);
+  assert.equal(preview.orders.length, 3);
+  assert.equal(preview.products.length, 4);
+  assert.ok(preview.orders.every(({ customer }) => customer.endsWith('(ejemplo)')));
 
   const withExamples = await registerPersonal('taller-ejemplo@example.test', true);
   const { body: { data: demo } } = await withExamples('get', '/dashboard').expect(200);

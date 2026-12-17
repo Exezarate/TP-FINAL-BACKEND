@@ -28,7 +28,7 @@ En `.env`, configurá `VITE_API_URL` con la dirección del backend incluido el p
 
 - Inicio de sesión, registro, reenvío y verificación del correo.
 - Dashboard con indicadores y actividad de la API.
-- Datos ficticios opcionales. Mantené marcada la opción de registro para empezar con clientes, órdenes e inventario de ejemplo. Una cuenta personal vacía puede cargarlos desde el panel.
+- Datos ficticios opcionales. Mantené marcada la opción de registro para empezar con clientes, órdenes e inventario de ejemplo. También podés cargarlos desde el panel de una cuenta personal o verlos directamente en la ruta pública `/demo`.
 - Clientes con detalle, dispositivos e historial de reparaciones.
 - Dispositivos con su titular, datos técnicos e historial.
 - Órdenes con creación, edición, transiciones de estado, historial y repuestos.

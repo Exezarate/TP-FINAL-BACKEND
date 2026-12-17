@@ -18,7 +18,7 @@ El [diseño de la Fase 1](FASE-1.md) contiene el modelo, las relaciones, las reg
 
 ## Publicación en Vercel
 
-Los dos servicios están publicados en Vercel. [Frontend](https://tp-final-frontend-beta.vercel.app) · [Estado de la API](https://tp-final-backend-ashen.vercel.app/api/health).
+Los dos servicios están publicados en Vercel. [Frontend](https://tp-final-frontend-beta.vercel.app) · [Demostración](https://tp-final-frontend-beta.vercel.app/demo) · [Estado de la API](https://tp-final-backend-ashen.vercel.app/api/health).
 
 1. Importá el mismo repositorio de GitHub dos veces como proyectos de Vercel. Usá **Root Directory** backend con el preset Express y **Root Directory** frontend con el preset Vite.
 2. En el proyecto de la API, cargá las variables del [README del backend](backend/README.md). MongoDB Atlas debe admitir transacciones y ser accesible desde el entorno de la API. El proveedor SMTP debe aceptar conexiones desde Vercel.

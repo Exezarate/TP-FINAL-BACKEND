@@ -4,6 +4,7 @@ import { Login, Register, VerifyEmail } from '../features/auth/AuthPages.jsx';
 import { CatalogDetail, CatalogForm, CatalogList } from '../features/catalog/CatalogPages.jsx';
 import { catalogs } from '../features/catalog/catalog.js';
 import { Dashboard } from '../features/dashboard/Dashboard.jsx';
+import { ExamplePreview } from '../features/dashboard/ExamplePreview.jsx';
 import { Profile } from '../features/profile/Profile.jsx';
 import { RepairDetail, RepairForm, RepairList } from '../features/repairs/RepairPages.jsx';
 import { StockDetail, StockForm, StockList } from '../features/stock/StockPages.jsx';
@@ -32,6 +33,7 @@ function MissingPage() {
 
 export function App() {
   return <Routes>
+    <Route path="/demo" element={<ExamplePreview />} />
     <Route path="/ingresar" element={<Guest><Login /></Guest>} />
     <Route path="/registro" element={<Guest><Register /></Guest>} />
     <Route path="/verificar-correo" element={<VerifyEmail />} />

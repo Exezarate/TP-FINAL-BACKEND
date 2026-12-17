@@ -211,8 +211,14 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await button('Cerrar sesión').click();
     await heading('Iniciar sesión');
 
+    await link('Ver demostración').click();
+    await heading('Demostración de TALLER PRO');
+    await page.getByText('Martina Suárez (ejemplo)', { exact: true }).waitFor();
+    await heading('Inventario de ejemplo');
+    await checkWidths(page, 'Demostración pública');
+    await link('Crear una cuenta').click();
+
     const exampleEmail = 'demo-navegador@example.test';
-    await link('Registrate').click();
     const checkbox = page.getByRole('checkbox', { name: 'Empezar con datos de ejemplo' });
     assert.equal(await checkbox.isChecked(), true);
     await field('Nombre completo').fill('Cuenta de demostración');
