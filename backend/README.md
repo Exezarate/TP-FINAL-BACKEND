@@ -65,7 +65,7 @@ La API usa el prefijo `/api`. Los listados reciben `page` y `limit`, con límite
 
 Usá el enlace recibido para verificar el correo, luego iniciá sesión con `POST /api/auth/login`. Las rutas operativas reciben `Authorization: Bearer <JWT>` y consultan un único taller compartido. Cualquier cuenta verificada puede consultar y modificar sus registros y movimientos.
 
-La vista pública `GET /api/public/workshop` muestra los indicadores, las órdenes recientes y las existencias del taller general. Expone únicamente los campos necesarios para esa consulta pública. La primera inicialización carga órdenes e inventario ficticios en el taller compartido dentro de una transacción.
+La vista pública `GET /api/public/workshop` muestra los indicadores, las órdenes recientes, el inventario y los movimientos del taller general. El dashboard autenticado también incluye los catálogos que se muestran en la portada al iniciar sesión. Expone únicamente los campos necesarios para esa consulta pública. La primera inicialización carga órdenes e inventario ficticios en el taller compartido dentro de una transacción.
 
 Ejemplo de `POST /api/customers`
 

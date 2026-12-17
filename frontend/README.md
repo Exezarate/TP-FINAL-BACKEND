@@ -28,14 +28,14 @@ En `.env`, configurá `VITE_API_URL` con la dirección del backend incluido el p
 
 - Inicio de sesión, registro, reenvío y verificación del correo.
 - Dashboard con indicadores y actividad de la API.
-- Portada pública con indicadores, reparaciones e inventario del mismo taller que se usa en el área de gestión. La base se inicializa con datos ficticios.
+- Panel principal con reparaciones, inventario y movimientos. Al iniciar sesión, el mismo panel incluye los catálogos y los controles de edición. La base se inicializa con datos ficticios.
 - Clientes con detalle, dispositivos e historial de reparaciones.
 - Dispositivos con su titular, datos técnicos e historial.
 - Órdenes con creación, edición, transiciones de estado, historial y repuestos.
 - Inventario con productos, categorías y movimientos de stock.
 - Perfil de usuario con estado de verificación y acceso al taller.
 
-Las pantallas consultan la API mediante Axios. El frontend guarda el JWT en memoria y lo envía como Bearer. Al recargar o al vencer el token se debe volver a iniciar sesión. Las cuentas verificadas consultan y gestionan el mismo taller desde `/gestion`. Los formularios presentan los errores devueltos por la API y las escrituras de stock usan una clave de idempotencia por operación.
+Las pantallas consultan la API mediante Axios. El frontend guarda el JWT en memoria y lo envía como Bearer. Al recargar o al vencer el token se debe volver a iniciar sesión. Las cuentas verificadas gestionan el mismo taller desde la portada. Los movimientos de stock se pueden registrar en un diálogo del panel principal. Los formularios presentan los errores devueltos por la API y las escrituras de stock usan una clave de idempotencia por operación.
 
 ## Compilación y despliegue en Vercel
 

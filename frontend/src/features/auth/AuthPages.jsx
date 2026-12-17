@@ -52,7 +52,7 @@ export function Login() {
     setError(null);
     try {
       const user = await auth.signIn(values);
-      navigate(user.canAccessWorkshop ? '/gestion' : '/perfil', { replace: true });
+      navigate(user.canAccessWorkshop ? '/' : '/perfil', { replace: true });
     } catch (cause) {
       setError(apiError(cause));
     } finally {

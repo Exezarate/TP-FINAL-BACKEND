@@ -6,6 +6,7 @@ import { useQuery } from '../../api/useQuery.js';
 import { dateRange, dateTimeLabel, movementLabels, numberLabel } from '../../app/format.js';
 import { useFilters } from '../../app/useFilters.js';
 import { DateFilters } from '../../components/DateFilters.jsx';
+import { Dialog } from '../../components/Dialog.jsx';
 import { Alert, QueryState } from '../../components/Feedback.jsx';
 import { Field, FormActions, onField, ResourcePicker } from '../../components/Forms.jsx';
 import { movementColumns, movementSummary } from '../../components/RecordColumns.jsx';
@@ -57,7 +58,7 @@ export function StockDetail() {
   </>}</QueryState>;
 }
 
-export function StockForm() {
+export function StockForm({ onSaved, onCancel }) {
   const [params] = useSearchParams();
   const [values, setValues] = useState({ productId: params.get('product') ?? '', type: 'ENTRY', quantity: '', reason: '' });
   const mutation = useMutation();
@@ -68,28 +69,32 @@ export function StockForm() {
   async function save(event) {
     event.preventDefault();
     const result = await mutation.submit('/stock-movements', { ...values, quantity: Number(values.quantity) }, { stock: true });
-    if (result.ok) navigate(`/movimientos/${result.data.id}`, { state: { notice: 'Movimiento registrado y stock actualizado.' } });
+    if (!result.ok) return;
+    if (onSaved) onSaved();
+    else navigate(`/movimientos/${result.data.id}`, { state: { notice: 'Movimiento registrado y stock actualizado.' } });
   }
+
+  const form = <form onSubmit={save}>
+    <Alert error={mutation.error} />
+    <div className="form-grid">
+      <ResourcePicker label="Producto" path="/products" value={values.productId} required
+        onChange={(productId) => setValues({ ...values, productId })} />
+      <Field label="Tipo de movimiento" as="select" required value={values.type} onChange={onField(setValues, 'type')}>
+        {Object.entries(movementLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </Field>
+      <Field label={adjustment ? 'Stock objetivo' : 'Cantidad'} type="number" step="1" min={adjustment ? 0 : 1}
+        max={values.type === 'EXIT' && product.data ? product.data.stock : Number.MAX_SAFE_INTEGER} required
+        hint={product.data ? `Stock actual: ${numberLabel(product.data.stock)}` : undefined}
+        value={values.quantity} onChange={onField(setValues, 'quantity')} />
+      <Field label="Motivo" as="textarea" className="wide" maxLength={1500} required value={values.reason} onChange={onField(setValues, 'reason')} />
+    </div>
+    <FormActions busy={mutation.busy} onCancel={onCancel ?? (() => navigate('/movimientos'))} submitLabel="Registrar movimiento" />
+  </form>;
+
+  if (onSaved) return <Dialog title="Registrar movimiento" onClose={onCancel} busy={mutation.busy}>{form}</Dialog>;
 
   return <>
     <PageHeader title="Registrar movimiento" back="/movimientos" />
-    <Card title="Datos del movimiento" className="form-card">
-      <form onSubmit={save}>
-        <Alert error={mutation.error} />
-        <div className="form-grid">
-          <ResourcePicker label="Producto" path="/products" value={values.productId} required
-            onChange={(productId) => setValues({ ...values, productId })} />
-          <Field label="Tipo de movimiento" as="select" required value={values.type} onChange={onField(setValues, 'type')}>
-            {Object.entries(movementLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </Field>
-          <Field label={adjustment ? 'Stock objetivo' : 'Cantidad'} type="number" step="1" min={adjustment ? 0 : 1}
-            max={values.type === 'EXIT' && product.data ? product.data.stock : Number.MAX_SAFE_INTEGER} required
-            hint={product.data ? `Stock actual: ${numberLabel(product.data.stock)}` : undefined}
-            value={values.quantity} onChange={onField(setValues, 'quantity')} />
-          <Field label="Motivo" as="textarea" className="wide" maxLength={1500} required value={values.reason} onChange={onField(setValues, 'reason')} />
-        </div>
-        <FormActions busy={mutation.busy} onCancel={() => navigate('/movimientos')} submitLabel="Registrar movimiento" />
-      </form>
-    </Card>
+    <Card title="Datos del movimiento" className="form-card">{form}</Card>
   </>;
 }

@@ -14,11 +14,11 @@ El [diseño de la Fase 1](FASE-1.md) contiene el modelo, las relaciones, las reg
 1. Instalá Node.js 22.12 o superior. Tené disponible MongoDB Atlas o un replica set local y un buzón SMTP de pruebas.
 2. En `backend`, instalá las dependencias con `npm ci`. Copiá `.env.example` a `.env` y completá la conexión, la configuración de correo y un JWT secreto. Ejecutá `npm run dev`.
 3. En otra terminal, dentro de `frontend`, instalá con `npm ci`. Copiá `.env.example` a `.env` y ejecutá `npm run dev`.
-4. Abrí la URL local para ver el mismo taller público que consultan los visitantes. En **Área de gestión**, registrá y verificá un correo. Cualquier cuenta verificada puede consultar y gestionar el taller compartido.
+4. Abrí la URL local para ver el taller. Iniciá sesión con un correo verificado para gestionar los registros desde la misma portada.
 
 ## Publicación en Vercel
 
-Los dos servicios están publicados en Vercel. [Sitio público](https://tp-final-frontend-beta.vercel.app) · [Área de gestión](https://tp-final-frontend-beta.vercel.app/gestion) · [Estado de la API](https://tp-final-backend-ashen.vercel.app/api/health).
+Los dos servicios están publicados en Vercel. [TALLER PRO](https://tp-final-frontend-beta.vercel.app) · [Estado de la API](https://tp-final-backend-ashen.vercel.app/api/health).
 
 1. Importá el mismo repositorio de GitHub dos veces como proyectos de Vercel. Usá **Root Directory** backend con el preset Express y **Root Directory** frontend con el preset Vite.
 2. En el proyecto de la API, cargá las variables del [README del backend](backend/README.md). MongoDB Atlas debe admitir transacciones y ser accesible desde el entorno de la API. El proveedor SMTP debe aceptar conexiones desde Vercel.

@@ -4,7 +4,6 @@ import { Login, Register, VerifyEmail } from '../features/auth/AuthPages.jsx';
 import { CatalogDetail, CatalogForm, CatalogList } from '../features/catalog/CatalogPages.jsx';
 import { catalogs } from '../features/catalog/catalog.js';
 import { Dashboard } from '../features/dashboard/Dashboard.jsx';
-import { PublicWorkshop } from '../features/dashboard/PublicWorkshop.jsx';
 import { Profile } from '../features/profile/Profile.jsx';
 import { RepairDetail, RepairForm, RepairList } from '../features/repairs/RepairPages.jsx';
 import { StockDetail, StockForm, StockList } from '../features/stock/StockPages.jsx';
@@ -24,7 +23,7 @@ function Workshop() {
 
 function Guest({ children }) {
   const { user } = useAuth();
-  return user ? <Navigate to={user.canAccessWorkshop ? '/gestion' : '/perfil'} replace /> : children;
+  return user ? <Navigate to={user.canAccessWorkshop ? '/' : '/perfil'} replace /> : children;
 }
 
 function MissingPage() {
@@ -33,7 +32,8 @@ function MissingPage() {
 
 export function App() {
   return <Routes>
-    <Route path="/" element={<PublicWorkshop />} />
+    <Route path="/" element={<Dashboard />} />
+    <Route path="/gestion" element={<Navigate to="/" replace />} />
     <Route path="/demo" element={<Navigate to="/" replace />} />
     <Route path="/ingresar" element={<Guest><Login /></Guest>} />
     <Route path="/registro" element={<Guest><Register /></Guest>} />
@@ -41,7 +41,6 @@ export function App() {
     <Route element={<SignedIn />}>
       <Route path="/perfil" element={<Profile />} />
       <Route element={<Workshop />}>
-        <Route path="/gestion" element={<Dashboard />} />
         {Object.entries(catalogs).map(([resource, { path, newPath }]) => <Fragment key={resource}>
           <Route path={path} element={<CatalogList key={resource} resource={resource} />} />
           <Route path={`${path}/${newPath}`} element={<CatalogForm resource={resource} />} />

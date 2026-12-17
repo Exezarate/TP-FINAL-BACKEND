@@ -374,6 +374,8 @@ test('dos cuentas verificadas consultan y modifican el mismo taller', async () =
   const { body: { data: firstPanel } } = await authorized('get', '/dashboard').expect(200);
   const { body: { data: secondPanel } } = await second('get', '/dashboard').expect(200);
   assert.deepEqual(secondPanel.metrics, firstPanel.metrics);
+  assert.ok(secondPanel.products.some(({ id }) => id === product.id));
+  assert.ok(secondPanel.customers.some(({ id }) => id === customer.id));
 });
 
 test('el taller público refleja los registros compartidos y la carga inicial es idempotente', async () => {
@@ -388,6 +390,9 @@ test('el taller público refleja los registros compartidos y la carga inicial es
   assert.ok(shared.orders.some(({ device }) => device === 'Sony PlayStation 4 Slim'));
   assert.ok(shared.orders.every((row) => !('customer' in row) && !('problemDescription' in row)));
   assert.ok(shared.products.every((row) => !('purchasePrice' in row)));
+  assert.ok(shared.ordersByStatus.IN_REPAIR > 0);
+  assert.equal(shared.movements.length, 5);
+  assert.ok(shared.movements.every((row) => !('user' in row) && !('reason' in row)));
   assert.equal((await http.get('/api/examples').expect(200)).body.data.metrics.totalOrders, shared.metrics.totalOrders);
   await http.get('/api/dashboard').expect(401);
 });

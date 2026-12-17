@@ -4,7 +4,7 @@ import { repairController } from '../controllers/repairController.js';
 import { send } from '../controllers/respond.js';
 import { stockController } from '../controllers/stockController.js';
 import { requireIdempotency, validateBody, validateId, validateQuery } from '../middlewares/validate.js';
-import { getDashboard } from '../services/dashboardService.js';
+import { getWorkshopDashboard } from '../services/dashboardService.js';
 import { bodyFields, queryFields } from '../validators/schemas.js';
 
 function catalogRoutes(resource, fields) {
@@ -37,6 +37,6 @@ export function operationalRoutes() {
   router.get('/stock-movements/:id', validateId, stockController.get);
   router.post('/stock-movements', requireIdempotency, validateBody(bodyFields.movement), stockController.create);
 
-  router.get('/dashboard', async (req, res) => send(res, await getDashboard(req.workshop)));
+  router.get('/dashboard', async (req, res) => send(res, await getWorkshopDashboard(req.workshop)));
   return router;
 }

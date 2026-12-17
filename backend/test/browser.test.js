@@ -102,7 +102,7 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await heading('Inventario de repuestos');
     assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '3');
     await checkWidths(page, 'Panel público');
-    await link('Área de gestión').click();
+    await link('Iniciar sesión').click();
     await heading('Iniciar sesión');
     await checkWidths(page, 'Inicio de sesión');
     await link('Registrate').click();
@@ -123,6 +123,10 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await field('Contraseña').fill(testPassword);
     await button('Ingresar').click();
     await heading('Órdenes por estado');
+    assert.equal(new URL(page.url()).pathname, '/');
+    await heading('Clientes');
+    await heading('Dispositivos');
+    await heading('Categorías');
 
     await link('Categorías').click();
     await link('Nueva categoría').click();
@@ -211,6 +215,7 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     if (screenshotDirectory) {
       await page.screenshot({ path: resolve(screenshotDirectory, 'panel-movil.png'), fullPage: true });
     }
+    await link('Ver todas las órdenes').click();
     await button('Abrir menú').click();
     await page.getByRole('dialog', { name: 'Menú principal' }).waitFor();
     await page.keyboard.press('Escape');
@@ -223,7 +228,7 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await heading('Inventario de repuestos');
     assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '4');
     assert.equal(await page.getByText('Cliente de prueba', { exact: true }).count(), 0);
-    await link('Área de gestión').click();
+    await link('Iniciar sesión').click();
     await link('Registrate').click();
 
     const viewerEmail = 'usuario-navegador@example.test';
@@ -250,21 +255,20 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await page.getByRole('link', { name: 'Editar orden', exact: true }).waitFor();
     await page.setViewportSize({ width: 1440, height: 960 });
     await link('Inicio').click();
-    await link('Registrar movimiento').click();
-    await field('Producto').selectOption({ label: 'Módulo de pantalla · PAN-001' });
-    await field('Cantidad').fill('2');
-    await field('Motivo').fill('Entrada de la segunda cuenta');
-    await button('Registrar movimiento').click();
-    await heading('Entrada · Módulo de pantalla');
-
-    await link('Volver').click();
-    await link('Registrar movimiento').click();
-    await field('Producto').selectOption({ label: 'Módulo de pantalla · PAN-001' });
-    await field('Tipo de movimiento').selectOption('EXIT');
-    await field('Cantidad').fill('1');
-    await field('Motivo').fill('Salida de la segunda cuenta');
-    await button('Registrar movimiento').click();
-    await heading('Salida · Módulo de pantalla');
+    const movementDialog = page.getByRole('dialog', { name: 'Registrar movimiento' });
+    const stockRow = page.getByRole('region', { name: 'Inventario de repuestos', exact: true })
+      .getByRole('row', { name: /PAN-001/ });
+    for (const { type, quantity, stock } of [{ type: 'ENTRY', quantity: '2', stock: '3' }, { type: 'EXIT', quantity: '1', stock: '2' }]) {
+      await button('Registrar movimiento').click();
+      await movementDialog.getByLabel('Producto', { exact: true }).selectOption({ label: 'Módulo de pantalla · PAN-001' });
+      await movementDialog.getByLabel('Tipo de movimiento', { exact: true }).selectOption(type);
+      await movementDialog.getByLabel('Cantidad', { exact: true }).fill(quantity);
+      await movementDialog.getByLabel('Motivo', { exact: true }).fill('Movimiento desde la portada');
+      await movementDialog.getByRole('button', { name: 'Registrar movimiento', exact: true }).click();
+      await movementDialog.waitFor({ state: 'hidden' });
+      await stockRow.getByRole('cell', { name: stock, exact: true }).waitFor();
+      assert.equal(new URL(page.url()).pathname, '/');
+    }
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser?.close();
