@@ -382,19 +382,20 @@ test('dos cuentas verificadas consultan y modifican el mismo taller', async () =
 test('el taller público refleja los registros compartidos y la carga inicial es idempotente', async () => {
   const { body: { data: before } } = await http.get('/api/public/workshop').expect(200);
   await Promise.all([initializeGeneralWorkshop(), initializeGeneralWorkshop()]);
-  const battery = await Product.findOneAndUpdate({ workshop: 'general', sku: 'EJ-BAT-A32' }, {
-    $set: { name: 'Batería Galaxy A32 (ejemplo)' },
+  const battery = await Product.findOneAndUpdate({ workshop: 'general', sku: 'BAT-A32' }, {
+    $set: { sku: 'EJ-BAT-A32', name: 'Batería Galaxy A32 (ejemplo)' },
   });
   assert.ok(battery);
   await initializeGeneralWorkshop();
   const renamed = await Product.findById(battery.id);
   assert.equal(renamed.name, 'Batería Galaxy A32');
+  assert.equal(renamed.sku, 'BAT-A32');
   assert.equal(renamed.stock, battery.stock);
 
   const { body: { data: shared } } = await http.get('/api/public/workshop').expect(200);
   assert.equal(shared.metrics.totalOrders, before.metrics.totalOrders + 3);
   assert.equal(shared.metrics.products, before.metrics.products + 4);
-  assert.ok(shared.products.some(({ sku, name }) => sku === 'EJ-BAT-A32' && name === 'Batería Galaxy A32'));
+  assert.ok(shared.products.some(({ sku, name }) => sku === 'BAT-A32' && name === 'Batería Galaxy A32'));
   assert.ok(shared.orders.some(({ device }) => device === 'Sony PlayStation 4 Slim'));
   assert.ok(shared.orders.every((row) => !('customer' in row) && !('problemDescription' in row)));
   assert.ok(shared.products.every((row) => !('purchasePrice' in row)));
@@ -403,4 +404,14 @@ test('el taller público refleja los registros compartidos y la carga inicial es
   assert.ok(shared.movements.every((row) => !('user' in row) && !('reason' in row)));
   assert.equal((await http.get('/api/examples').expect(200)).body.data.metrics.totalOrders, shared.metrics.totalOrders);
   await http.get('/api/dashboard').expect(401);
+
+  const savedSsd = await Product.findOneAndUpdate({ workshop: 'general', sku: 'SSD-480' }, { $set: { sku: 'EJ-SSD-480' } });
+  assert.ok(savedSsd);
+  const existingSsd = await Product.create({
+    workshop: 'general', name: 'SSD de mostrador', sku: 'SSD-480', category: savedSsd.category,
+    purchasePrice: '1000.00', salePrice: '2000.00', minimumStock: 1, stock: 3,
+  });
+  await initializeGeneralWorkshop();
+  assert.equal((await Product.findById(savedSsd.id)).sku, 'SSD-480-2');
+  assert.equal((await Product.findById(existingSsd.id)).sku, 'SSD-480');
 });

@@ -56,15 +56,28 @@ export function lockCatalog(workshop, resource, id, session) {
   return lockDocument(collections[resource].model, { _id: id, ...workshopFilter(workshop) }, session);
 }
 
-export function renameProducts(workshop, names) {
+export async function migrateProductLabels(workshop, labels) {
   const scope = workshopFilter(workshop);
-  return Product.bulkWrite(names.map(({ sku, previousName, name }) => ({
-    updateOne: {
-      filter: { ...scope, sku, name: previousName },
-      update: { $set: { name } },
-      timestamps: false,
-    },
-  })));
+  const byPreviousSku = new Map(labels.map((label) => [label.previousSku, label]));
+  const products = await Product.find({ ...scope, sku: { $in: [...byPreviousSku.keys()] } }).select('sku name').lean();
+
+  for (const product of products) {
+    const { sku, name, previousName } = byPreviousSku.get(product.sku);
+    const filter = { ...scope, _id: product._id, sku: product.sku };
+    if (product.name === previousName) {
+      await Product.updateOne({ ...filter, name: previousName }, { $set: { name } }, { timestamps: false });
+    }
+
+    for (let suffix = 1; ; suffix++) {
+      const newSku = suffix === 1 ? sku : `${sku}-${suffix}`;
+      try {
+        await Product.updateOne(filter, { $set: { sku: newSku } }, { timestamps: false });
+        break;
+      } catch (error) {
+        if (error.code !== 11000) throw error;
+      }
+    }
+  }
 }
 
 export async function createCatalog(workshop, resource, data, session) {
