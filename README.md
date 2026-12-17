@@ -18,6 +18,8 @@ El [diseño de la Fase 1](FASE-1.md) contiene el modelo, las relaciones, las reg
 
 ## Publicación en Vercel
 
+Los dos servicios están publicados en Vercel. [Frontend](https://tp-final-frontend-beta.vercel.app) · [Estado de la API](https://tp-final-backend-ashen.vercel.app/api/health).
+
 1. Importá el mismo repositorio de GitHub dos veces como proyectos de Vercel. Usá **Root Directory** backend con el preset Express y **Root Directory** frontend con el preset Vite.
 2. En el proyecto de la API, cargá las variables del [README del backend](backend/README.md). MongoDB Atlas debe admitir transacciones y ser accesible desde el entorno de la API. El proveedor SMTP debe aceptar conexiones desde Vercel.
 3. En el proyecto web, configurá VITE_API_URL con la URL HTTPS de la API seguida de /api. En la API, configurá FRONTEND_URL con el origen público del frontend. Volvé a desplegar tras cargar esos valores.
@@ -32,5 +34,5 @@ El [diseño de la Fase 1](FASE-1.md) contiene el modelo, las relaciones, las reg
 | 3. Autenticación | Registro, verificación, login, reenvío y acceso operativo implementados. |
 | 4. Frontend | Pantallas y navegación en español implementadas. |
 | 5. Integración | Flujos del frontend conectados con la API real. |
-| 6. Pruebas | Siete pruebas de API y un recorrido completo en navegador aprobados con MongoDB y SMTP locales. Interfaz comprobada a 320, 375, 768, 1024, 1440 y 2000 px en las pantallas principales. |
-| 7. Documentación y despliegue | Guías y configuración preparadas. Publicación y validación con servicios de producción pendientes. |
+| 6. Pruebas | Nueve pruebas de API y un recorrido completo en navegador aprobados con MongoDB y SMTP locales. Interfaz comprobada a 320, 375, 768, 1024, 1440 y 2000 px en las pantallas principales. |
+| 7. Documentación y despliegue | Guías y colección Postman disponibles. Frontend y API publicados en Vercel con MongoDB Atlas. Conexión SMTP comprobada en producción. |
