@@ -56,6 +56,17 @@ export function lockCatalog(workshop, resource, id, session) {
   return lockDocument(collections[resource].model, { _id: id, ...workshopFilter(workshop) }, session);
 }
 
+export function renameProducts(workshop, names) {
+  const scope = workshopFilter(workshop);
+  return Product.bulkWrite(names.map(({ sku, previousName, name }) => ({
+    updateOne: {
+      filter: { ...scope, sku, name: previousName },
+      update: { $set: { name } },
+      timestamps: false,
+    },
+  })));
+}
+
 export async function createCatalog(workshop, resource, data, session) {
   const [record] = await collections[resource].model.create([{ ...data, ...workshopFilter(workshop) }], { session });
   return record;

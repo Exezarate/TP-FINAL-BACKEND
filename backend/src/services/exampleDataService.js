@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
-import { createCatalog } from '../repositories/catalogRepository.js';
+import { createCatalog, renameProducts } from '../repositories/catalogRepository.js';
 import { createRepair, ensureOrderCounter, nextOrderNumber } from '../repositories/repairRepository.js';
 import { createMovement } from '../repositories/stockRepository.js';
 import { generalWorkshop, transaction } from '../repositories/shared.js';
@@ -19,8 +19,8 @@ const cases = [
     estimatedCost: '38000.00',
     states: ['RECEIVED', 'IN_DIAGNOSIS', 'QUOTE_PENDING', 'IN_REPAIR'],
     parts: [
-      { name: 'Batería Galaxy A32 (ejemplo)', sku: 'EJ-BAT-A32', purchasePrice: '16500.00', salePrice: '26500.00', minimumStock: 2, received: 7, used: 1 },
-      { name: 'Módulo de pantalla A32 (ejemplo)', sku: 'EJ-PANT-A32', purchasePrice: '26000.00', salePrice: '41500.00', minimumStock: 2, received: 0 },
+      { name: 'Batería Galaxy A32', sku: 'EJ-BAT-A32', purchasePrice: '16500.00', salePrice: '26500.00', minimumStock: 2, received: 7, used: 1 },
+      { name: 'Módulo de pantalla A32', sku: 'EJ-PANT-A32', purchasePrice: '26000.00', salePrice: '41500.00', minimumStock: 2, received: 0 },
     ],
   },
   {
@@ -33,7 +33,7 @@ const cases = [
     finalCost: '59500.00',
     states: ['RECEIVED', 'IN_DIAGNOSIS', 'QUOTE_PENDING', 'IN_REPAIR', 'REPAIR_COMPLETED'],
     parts: [
-      { name: 'SSD SATA 480 GB (ejemplo)', sku: 'EJ-SSD-480', purchasePrice: '28000.00', salePrice: '46500.00', minimumStock: 2, received: 2, used: 1 },
+      { name: 'SSD SATA 480 GB', sku: 'EJ-SSD-480', purchasePrice: '28000.00', salePrice: '46500.00', minimumStock: 2, received: 2, used: 1 },
     ],
   },
   {
@@ -43,7 +43,7 @@ const cases = [
     problemDescription: 'La consola enciende, pero el televisor no detecta la señal HDMI.',
     states: ['RECEIVED'],
     parts: [
-      { name: 'Conector HDMI PS4 Slim (ejemplo)', sku: 'EJ-HDMI-PS4', purchasePrice: '7500.00', salePrice: '13500.00', minimumStock: 1, received: 4 },
+      { name: 'Conector HDMI PS4 Slim', sku: 'EJ-HDMI-PS4', purchasePrice: '7500.00', salePrice: '13500.00', minimumStock: 1, received: 4 },
     ],
   },
 ];
@@ -105,7 +105,13 @@ async function exampleAuthor() {
 
 export async function initializeGeneralWorkshop() {
   const author = await exampleAuthor();
-  if (author.exampleDataState === 'loaded') return;
+  if (author.exampleDataState === 'loaded') {
+    const names = cases.flatMap(({ parts }) => parts.map(({ sku, name }) => ({
+      sku, name, previousName: `${name} (ejemplo)`,
+    })));
+    await renameProducts(generalWorkshop, names);
+    return;
+  }
 
   await transaction(async (session) => {
     if (!await claimExampleData(author._id, session)) return;

@@ -6,6 +6,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { readConfig } from '../src/config/env.js';
 import { Customer } from '../src/models/Customer.js';
+import { Product } from '../src/models/Product.js';
 import { User } from '../src/models/User.js';
 import { initializeGeneralWorkshop } from '../src/services/exampleDataService.js';
 import { startHarness, testEmail, testPassword, testSecret } from '../test-support/harness.js';
@@ -381,12 +382,19 @@ test('dos cuentas verificadas consultan y modifican el mismo taller', async () =
 test('el taller público refleja los registros compartidos y la carga inicial es idempotente', async () => {
   const { body: { data: before } } = await http.get('/api/public/workshop').expect(200);
   await Promise.all([initializeGeneralWorkshop(), initializeGeneralWorkshop()]);
+  const battery = await Product.findOneAndUpdate({ workshop: 'general', sku: 'EJ-BAT-A32' }, {
+    $set: { name: 'Batería Galaxy A32 (ejemplo)' },
+  });
+  assert.ok(battery);
   await initializeGeneralWorkshop();
+  const renamed = await Product.findById(battery.id);
+  assert.equal(renamed.name, 'Batería Galaxy A32');
+  assert.equal(renamed.stock, battery.stock);
 
   const { body: { data: shared } } = await http.get('/api/public/workshop').expect(200);
   assert.equal(shared.metrics.totalOrders, before.metrics.totalOrders + 3);
   assert.equal(shared.metrics.products, before.metrics.products + 4);
-  assert.ok(shared.products.some(({ sku }) => sku === 'EJ-BAT-A32'));
+  assert.ok(shared.products.some(({ sku, name }) => sku === 'EJ-BAT-A32' && name === 'Batería Galaxy A32'));
   assert.ok(shared.orders.some(({ device }) => device === 'Sony PlayStation 4 Slim'));
   assert.ok(shared.orders.every((row) => !('customer' in row) && !('problemDescription' in row)));
   assert.ok(shared.products.every((row) => !('purchasePrice' in row)));
