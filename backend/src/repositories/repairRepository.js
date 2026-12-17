@@ -33,11 +33,11 @@ function orderCounterId(workshop) {
   return scope.workshop === null ? 'repairOrder' : `repairOrder:${scope.workshop}`;
 }
 
-export function ensureOrderCounter(workshop) {
+export function ensureOrderCounter(workshop, session) {
   return Counter.updateOne(
     { _id: orderCounterId(workshop) },
     { $setOnInsert: { sequence: 0 } },
-    { upsert: true },
+    { upsert: true, session },
   );
 }
 

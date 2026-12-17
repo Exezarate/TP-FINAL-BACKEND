@@ -3094,6 +3094,84 @@
           ]
         },
         {
+          "name": "Cargar datos de ejemplo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "Carga datos ficticios en el taller personal. Una repetición devuelve loaded: false.",
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/examples",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "examples"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Ejemplos cargados",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "description": "Carga datos ficticios en el taller personal. Una repetición devuelve loaded: false.",
+                "url": {
+                  "raw": "{{baseUrl}}/dashboard/examples",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "dashboard",
+                    "examples"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"loaded\": true\n  }\n}"
+            },
+            {
+              "name": "Ejemplos ya cargados",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "description": "Carga datos ficticios en el taller personal. Una repetición devuelve loaded: false.",
+                "url": {
+                  "raw": "{{baseUrl}}/dashboard/examples",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "dashboard",
+                    "examples"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": {\n    \"loaded\": false\n  }\n}"
+            }
+          ]
+        },
+        {
           "name": "Comprobar disponibilidad",
           "event": [
             {

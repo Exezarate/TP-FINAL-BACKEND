@@ -11,6 +11,8 @@
 .auth-content header p { color: var(--muted); margin-top: .55rem; }
 .auth-form { display: grid; gap: 1rem; }
 .auth-form .alert { margin: 0; }
+.auth-example-option { display: flex; align-items: flex-start; gap: .55rem; color: var(--ink); font-size: .9rem; }
+.auth-example-option input { flex: none; width: 1rem; height: 1rem; margin: .18rem 0 0; accent-color: var(--accent); }
 .auth-links { display: grid; gap: .65rem; margin-top: 1.15rem; font-size: .9rem; color: var(--muted); }
 .auth-links a { font-weight: 700; }
 .auth-submit { width: 100%; min-height: 2.8rem; margin-top: .25rem; }

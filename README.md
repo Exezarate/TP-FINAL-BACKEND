@@ -14,7 +14,7 @@ El [diseño de la Fase 1](FASE-1.md) contiene el modelo, las relaciones, las reg
 1. Instalá Node.js 22.12 o superior. Tené disponible MongoDB Atlas o un replica set local y un buzón SMTP de pruebas.
 2. En `backend`, instalá las dependencias con `npm ci`. Copiá `.env.example` a `.env` y completá la conexión, la configuración de correo y un JWT secreto. Ejecutá `npm run dev`.
 3. En otra terminal, dentro de `frontend`, instalá con `npm ci`. Copiá `.env.example` a `.env` y ejecutá `npm run dev`.
-4. Abrí la URL local que informa Vite, registrá tu cuenta, verificá el enlace del buzón e iniciá sesión. Cargá una categoría y un cliente antes de agregar el primer dispositivo y la orden.
+4. Abrí la URL local que informa Vite, registrá tu cuenta, verificá el enlace del buzón e iniciá sesión. Podés empezar con datos ficticios desde el registro. Si elegís el taller vacío, cargá una categoría y un cliente antes del primer dispositivo y la orden.
 
 ## Publicación en Vercel
 
@@ -34,5 +34,5 @@ Los dos servicios están publicados en Vercel. [Frontend](https://tp-final-front
 | 3. Autenticación | Registro, verificación, login, reenvío y acceso operativo implementados. |
 | 4. Frontend | Pantallas y navegación en español implementadas. |
 | 5. Integración | Flujos del frontend conectados con la API real. |
-| 6. Pruebas | Nueve pruebas de API y un recorrido completo en navegador aprobados con MongoDB y SMTP locales. Interfaz comprobada a 320, 375, 768, 1024, 1440 y 2000 px en las pantallas principales. |
+| 6. Pruebas | Diez pruebas de API y un recorrido completo en navegador aprobados con MongoDB y SMTP locales. Interfaz comprobada a 320, 375, 768, 1024, 1440 y 2000 px en las pantallas principales. |
 | 7. Documentación y despliegue | Guías y colección Postman disponibles. Frontend y API publicados en Vercel con MongoDB Atlas. Conexión SMTP comprobada en producción. |

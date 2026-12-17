@@ -1,8 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { transaction } from '../repositories/shared.js';
 import * as users from '../repositories/userRepository.js';
 import { HttpError, invalid } from '../utils/httpError.js';
+import { loadWorkshopExamples } from './exampleDataService.js';
 
 const tokenHours = 24;
 const jwtIssuer = 'taller-pro-api';
@@ -33,6 +35,7 @@ export function createAuthService(config, mailer) {
       email: user.email,
       isVerified: user.isVerified,
       canAccessWorkshop: user.isVerified,
+      hasExampleData: user.exampleDataState === 'loaded',
       createdAt: user.createdAt,
     };
   }
@@ -69,7 +72,7 @@ export function createAuthService(config, mailer) {
       return config.workshopEmails.has(user.email) ? null : user.id;
     },
 
-    async register({ name, email, password, confirmPassword }) {
+    async register({ name, email, password, confirmPassword, includeExampleData }) {
       if (password !== confirmPassword) {
         throw invalid('confirmPassword', 'Las contraseñas deben coincidir.');
       }
@@ -78,7 +81,10 @@ export function createAuthService(config, mailer) {
       const verification = buildVerification();
       const passwordHash = await bcrypt.hash(password, bcryptRounds);
       try {
-        await users.createUser({ name, email, password: passwordHash, ...verification.record });
+        await users.createUser({
+          name, email, password: passwordHash, ...verification.record,
+          ...(includeExampleData && !config.workshopEmails.has(email) && { exampleDataState: 'requested' }),
+        });
       } catch (error) {
         if (error.code === 11000 && error.keyPattern?.email) return;
         throw error;
@@ -95,8 +101,14 @@ export function createAuthService(config, mailer) {
     },
 
     async verify(token) {
-      const user = await users.verifyUser(hashToken(token), new Date());
-      if (!user) throw invalid('token', 'El enlace de verificación es inválido, venció o ya fue usado.');
+      const tokenHash = hashToken(token);
+      await transaction(async (session) => {
+        const user = await users.verifyUser(tokenHash, new Date(), session);
+        if (!user) throw invalid('token', 'El enlace de verificación es inválido, venció o ya fue usado.');
+        if (user.exampleDataState === 'requested' && !config.workshopEmails.has(user.email)) {
+          await loadWorkshopExamples(String(user._id), session);
+        }
+      });
     },
 
     async login({ email, password }) {

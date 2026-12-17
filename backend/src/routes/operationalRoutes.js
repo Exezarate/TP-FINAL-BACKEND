@@ -4,7 +4,9 @@ import { repairController } from '../controllers/repairController.js';
 import { send } from '../controllers/respond.js';
 import { stockController } from '../controllers/stockController.js';
 import { requireIdempotency, validateBody, validateId, validateQuery } from '../middlewares/validate.js';
+import { transaction } from '../repositories/shared.js';
 import { getDashboard } from '../services/dashboardService.js';
+import { loadWorkshopExamples } from '../services/exampleDataService.js';
 import { bodyFields, queryFields } from '../validators/schemas.js';
 
 function catalogRoutes(resource, fields) {
@@ -37,6 +39,17 @@ export function operationalRoutes() {
   router.get('/stock-movements/:id', validateId, stockController.get);
   router.post('/stock-movements', requireIdempotency, validateBody(bodyFields.movement), stockController.create);
 
-  router.get('/dashboard', async (req, res) => send(res, await getDashboard(req.workshop)));
+  router.get('/dashboard', async (req, res) => {
+    const dashboard = await getDashboard(req.workshop);
+    send(res, {
+      ...dashboard,
+      hasExampleData: req.user.hasExampleData,
+      canLoadExampleData: req.workshop !== null && !req.user.hasExampleData,
+    });
+  });
+  router.post('/dashboard/examples', async (req, res) => {
+    const loaded = await transaction((session) => loadWorkshopExamples(req.workshop, session));
+    send(res, { loaded });
+  });
   return router;
 }

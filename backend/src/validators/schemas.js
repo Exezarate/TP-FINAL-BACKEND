@@ -44,7 +44,10 @@ export const queryFields = {
 };
 
 export const bodyFields = {
-  register: { name: text(), email: email(), password: password({ registration: true }), confirmPassword: password({ registration: true }) },
+  register: {
+    name: text(), email: email(), password: password({ registration: true }), confirmPassword: password({ registration: true }),
+    includeExampleData: oneOf([true, false], { required: false }),
+  },
   login: { email: email(), password: password() },
   verifyEmail: { token: text({ max: 128 }) },
   resendVerification: { email: email() },

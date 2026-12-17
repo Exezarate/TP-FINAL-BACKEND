@@ -210,6 +210,31 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await page.getByRole('dialog', { name: 'Menú principal' }).waitFor({ state: 'hidden' });
     await button('Cerrar sesión').click();
     await heading('Iniciar sesión');
+
+    const exampleEmail = 'demo-navegador@example.test';
+    await link('Registrate').click();
+    const checkbox = page.getByRole('checkbox', { name: 'Empezar con datos de ejemplo' });
+    assert.equal(await checkbox.isChecked(), true);
+    await field('Nombre completo').fill('Cuenta de demostración');
+    await field('Correo electrónico').fill(exampleEmail);
+    await field('Contraseña').fill(testPassword);
+    await field('Confirmar contraseña').fill(testPassword);
+    await button('Registrarme').click();
+    await heading('Revisá tu correo');
+
+    const exampleToken = harness.tokenFor(exampleEmail);
+    assert.ok(exampleToken);
+    await page.goto(`${frontendOrigin}/verificar-correo#token=${exampleToken}`);
+    await button('Verificar mi correo').click();
+    await heading('Correo verificado');
+    await link('Iniciar sesión').click();
+    await field('Correo electrónico').fill(exampleEmail);
+    await field('Contraseña').fill(testPassword);
+    await button('Ingresar').click();
+    await heading('Órdenes por estado');
+    await page.getByText('Este taller incluye datos ficticios de ejemplo.').waitFor();
+    assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '3');
+    await checkWidths(page, 'Panel con datos de ejemplo');
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser?.close();

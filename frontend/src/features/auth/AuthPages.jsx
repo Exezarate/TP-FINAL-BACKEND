@@ -76,6 +76,7 @@ export function Login() {
 
 export function Register() {
   const [values, setValues] = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [includeExampleData, setIncludeExampleData] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
   const [validation, setValidation] = useState(null);
   const mutation = useMutation();
@@ -91,7 +92,7 @@ export function Register() {
       setValidation({ message: 'La contraseña supera el límite de 72 bytes.' });
       return;
     }
-    const result = await mutation.submit('/auth/register', values);
+    const result = await mutation.submit('/auth/register', { ...values, includeExampleData });
     if (result.ok) setConfirmed(true);
   }
 
@@ -107,6 +108,10 @@ export function Register() {
         <Field label="Correo electrónico" value={values.email} onChange={onField(setValues, 'email')} {...mailField} />
         <PasswordField autoComplete="new-password" minLength={10} hint="Usá al menos 10 caracteres." value={values.password} onChange={onField(setValues, 'password')} />
         <PasswordField label="Confirmar contraseña" autoComplete="new-password" minLength={10} value={values.confirmPassword} onChange={onField(setValues, 'confirmPassword')} />
+        <label className="auth-example-option">
+          <input type="checkbox" checked={includeExampleData} onChange={(event) => setIncludeExampleData(event.target.checked)} />
+          <span>Empezar con datos de ejemplo</span>
+        </label>
         <button className="button button--primary auth-submit" type="submit" disabled={mutation.busy}>
           {mutation.busy ? 'Registrando…' : 'Registrarme'}
         </button>

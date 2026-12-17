@@ -62,9 +62,11 @@ La API usa el prefijo `/api`. Los listados reciben `page` y `limit`, con límite
 | Catálogos | `GET`, `POST /customers`, `/devices`, `/categories`, `/products`. En cada recurso, `GET`, `PUT`, `DELETE /:id`. |
 | Reparaciones | `GET`, `POST /repairs`. `GET`, `PUT /repairs/:id`. `PATCH /repairs/:id/status`, `GET /repairs/:id/history`, `POST /repairs/:id/parts`. |
 | Stock | `GET`, `POST /stock-movements`, `GET /stock-movements/:id` |
-| Dashboard | `GET /dashboard` |
+| Dashboard | `GET /dashboard`, `POST /dashboard/examples` |
 
 Usá el enlace recibido para verificar el correo, luego iniciá sesión con `POST /api/auth/login`. Las rutas operativas reciben `Authorization: Bearer <JWT>` y consultan únicamente el taller de la cuenta autenticada.
+
+El registro acepta el booleano opcional `includeExampleData`. Con `true`, la verificación carga un taller personal de ejemplo. `POST /api/dashboard/examples` permite la misma carga desde una sesión personal y devuelve `loaded: false` si ya se realizó. Los ejemplos se insertan una sola vez dentro de una transacción.
 
 Ejemplo de `POST /api/customers`
 

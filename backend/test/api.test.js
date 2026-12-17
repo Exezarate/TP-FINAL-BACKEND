@@ -391,3 +391,47 @@ test('una cuenta verificada usa un taller propio y sus registros quedan aislados
   assert.equal(recents.body.data.metrics.totalOrders, 1);
   assert.equal(recents.body.data.recentOrders[0].id, order.id);
 });
+
+test('los ejemplos se cargan una sola vez en el taller personal y conservan sus relaciones', async () => {
+  async function registerPersonal(email, includeExampleData) {
+    await http.post('/api/auth/register').send({ ...account(email), includeExampleData }).expect(202);
+    await http.post('/api/auth/verify-email').send({ token: harness.tokenFor(email) }).expect(200);
+    const { body } = await http.post('/api/auth/login').send({ email, password: testPassword }).expect(200);
+    return (method, path) => http[method](`/api${path}`).set('Authorization', `Bearer ${body.data.token}`);
+  }
+
+  await http.post('/api/dashboard/examples').expect(401);
+  await authorized('post', '/dashboard/examples').expect(409);
+
+  const withExamples = await registerPersonal('taller-ejemplo@example.test', true);
+  const { body: { data: demo } } = await withExamples('get', '/dashboard').expect(200);
+  assert.equal(demo.hasExampleData, true);
+  assert.equal(demo.canLoadExampleData, false);
+  assert.deepEqual(demo.metrics, {
+    totalOrders: 3, pendingOrders: 1, inProgressOrders: 1, completedOrders: 1,
+    customers: 3, products: 4, lowStockProducts: 2,
+  });
+  assert.equal(demo.recentStockMovements.length, 5);
+  const active = demo.recentOrders.find((order) => order.status === 'IN_REPAIR');
+  const { body: { data: history } } = await withExamples('get', `/repairs/${active.id}/history`).expect(200);
+  assert.deepEqual(history.map(({ to }) => to), ['RECEIVED', 'IN_DIAGNOSIS', 'QUOTE_PENDING', 'IN_REPAIR']);
+  const { body: { data: used } } = await withExamples('get', `/stock-movements?repairOrder=${active.id}`).expect(200);
+  assert.equal(used[0].type, 'EXIT');
+  assert.equal(used[0].newStock, used[0].previousStock - used[0].quantity);
+  await withExamples('post', '/dashboard/examples').expect(200, { data: { loaded: false } });
+
+  const personal = await registerPersonal('taller-vacio@example.test', false);
+  const { body: { data: empty } } = await personal('get', '/dashboard').expect(200);
+  assert.equal(empty.metrics.totalOrders, 0);
+  assert.equal(empty.canLoadExampleData, true);
+  await personal('get', `/repairs/${active.id}`).expect(404);
+  const responses = await Promise.all([
+    personal('post', '/dashboard/examples').expect(200),
+    personal('post', '/dashboard/examples').expect(200),
+  ]);
+  assert.deepEqual(responses.map(({ body }) => body.data.loaded).sort(), [false, true]);
+  const { body: { data: loaded } } = await personal('get', '/dashboard').expect(200);
+  assert.equal(loaded.metrics.totalOrders, 3);
+  assert.equal(loaded.hasExampleData, true);
+  assert.equal((await withExamples('get', '/dashboard').expect(200)).body.data.metrics.totalOrders, 3);
+});

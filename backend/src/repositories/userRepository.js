@@ -22,7 +22,7 @@ export function rotateToken(email, data) {
   }, { new: true }).lean();
 }
 
-export function verifyUser(tokenHash, now) {
+export function verifyUser(tokenHash, now, session) {
   return User.findOneAndUpdate({
     isVerified: false,
     verificationTokenHash: tokenHash,
@@ -30,5 +30,12 @@ export function verifyUser(tokenHash, now) {
   }, {
     $set: { isVerified: true },
     $unset: { verificationTokenHash: 1, verificationTokenExpires: 1 },
-  }, { new: true }).lean();
+  }, { new: true, session }).lean();
+}
+
+export async function claimExampleData(userId, session) {
+  const result = await User.updateOne({ _id: userId, isVerified: true, exampleDataState: { $ne: 'loaded' } }, {
+    $set: { exampleDataState: 'loaded' },
+  }, { session });
+  return result.modifiedCount === 1;
 }

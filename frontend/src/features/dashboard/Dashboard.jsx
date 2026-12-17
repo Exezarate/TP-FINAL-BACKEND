@@ -1,8 +1,10 @@
 import { Activity, AlertTriangle, Box, CalendarDays, CheckCircle2, ClipboardList, Clock3, PackagePlus, Plus, UserRoundPlus, Users } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useMutation } from '../../api/useMutation.js';
 import { useQuery } from '../../api/useQuery.js';
 import { dateLabel, numberLabel, statusLabels } from '../../app/format.js';
-import { QueryState } from '../../components/Feedback.jsx';
+import { Alert, QueryState } from '../../components/Feedback.jsx';
 import { Card, MovementType, PageHeader, Status, Table } from '../../components/UI.jsx';
 
 const metrics = [
@@ -54,7 +56,15 @@ function Distribution({ ordersByStatus, total }) {
 }
 
 export function Dashboard() {
-  const data = useQuery('/dashboard');
+  const [revision, setRevision] = useState(0);
+  const data = useQuery('/dashboard', {}, revision);
+  const examples = useMutation();
+
+  async function loadExamples() {
+    const result = await examples.submit('/dashboard/examples');
+    if (result.ok) setRevision((current) => current + 1);
+  }
+
   return <>
     <PageHeader title="Panel del taller" description="Seguí las reparaciones y el inventario desde un solo lugar."
       actions={<>
@@ -62,6 +72,14 @@ export function Dashboard() {
         <Link to="/ordenes/nueva" className="button button--primary"><Plus size={19} /> Nueva orden</Link>
       </>} />
     <QueryState query={data}>{(dashboard) => <div className="dashboard">
+      <Alert error={examples.error} />
+      {dashboard.hasExampleData && <Alert tone="success">Este taller incluye datos ficticios de ejemplo.</Alert>}
+      {dashboard.canLoadExampleData && !dashboard.metrics.customers && !dashboard.metrics.products && !dashboard.metrics.totalOrders &&
+        <Card title="Probá el taller con ejemplos" actions={
+          <button type="button" className="button" disabled={examples.busy} onClick={loadExamples}>
+            {examples.busy ? 'Cargando…' : 'Cargar datos de ejemplo'}
+          </button>
+        } />}
       <div className="overview-title"><h2>Resumen de órdenes</h2><span><CalendarDays size={16} /> {dateLabel(new Date())}</span></div>
       <div className="metric-grid">
         {metrics.map(([key, label, Icon, tone]) => <article className="metric card" key={key}>
