@@ -2,9 +2,10 @@ import mongoose from 'mongoose';
 import { invalid } from '../utils/httpError.js';
 
 export const recentFirst = { createdAt: -1, _id: -1 };
+export const generalWorkshop = 'general';
 
 export function workshopFilter(workshop) {
-  if (workshop !== null && (typeof workshop !== 'string' || !/^[0-9a-f]{24}$/.test(workshop))) {
+  if (workshop !== generalWorkshop && workshop !== null && (typeof workshop !== 'string' || !/^[0-9a-f]{24}$/.test(workshop))) {
     throw new Error('Falta el alcance del taller.');
   }
   return { workshop };

@@ -40,7 +40,7 @@ export async function startHarness(frontendOrigin = 'http://localhost:5173') {
     jwtSecret: testSecret,
     jwtExpiresIn: '1h',
     frontendOrigin,
-    workshopEmails: new Set([testEmail]),
+    adminEmail: testEmail,
   };
 
   try {

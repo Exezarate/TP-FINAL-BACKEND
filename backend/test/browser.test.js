@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import express from 'express';
 import { chromium } from 'playwright-core';
+import { initializeGeneralWorkshop } from '../src/services/exampleDataService.js';
 import { startHarness, testEmail, testPassword } from '../test-support/harness.js';
 
 function listen(server) {
@@ -81,6 +82,7 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
   let browser;
   try {
     harness = await startHarness(frontendOrigin);
+    await initializeGeneralWorkshop();
     api = createServer(harness.app);
     const apiPort = await listen(api);
     await buildFrontend(outputDirectory, `http://127.0.0.1:${apiPort}`);
@@ -96,6 +98,11 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     const field = (label) => page.getByLabel(label, { exact: true });
 
     await page.goto(frontendOrigin, { waitUntil: 'domcontentloaded' });
+    await heading('Panel general del taller');
+    await heading('Inventario de repuestos');
+    assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '3');
+    await checkWidths(page, 'Panel público');
+    await link('Área de gestión').click();
     await heading('Iniciar sesión');
     await checkWidths(page, 'Inicio de sesión');
     await link('Registrate').click();
@@ -160,7 +167,7 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await field('Diagnóstico').fill('Requiere cambio de módulo');
     await field('Presupuesto estimado').fill('1200,00');
     await button('Crear orden').click();
-    await heading('TP-000001');
+    await heading('TP-000004');
 
     async function transition(label, status) {
       await button(label).click();
@@ -186,13 +193,13 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await checkWidths(page, 'Detalle de orden');
 
     await link('Órdenes de reparación').click();
-    await field('Número de orden').fill('TP-000001');
-    await link('TP-000001').waitFor();
+    await field('Número de orden').fill('TP-000004');
+    await link('TP-000004').waitFor();
     await checkWidths(page, 'Listado de órdenes');
 
     await link('Inicio').click();
     await heading('Órdenes por estado');
-    assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '1');
+    assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '4');
     await checkWidths(page, 'Panel del taller');
 
     const screenshotDirectory = process.env.TALLER_PRO_QA_DIR;
@@ -211,36 +218,36 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await button('Cerrar sesión').click();
     await heading('Iniciar sesión');
 
-    await link('Ver demostración').click();
-    await heading('Demostración de TALLER PRO');
-    await page.getByText('Martina Suárez (ejemplo)', { exact: true }).waitFor();
-    await heading('Inventario de ejemplo');
-    await checkWidths(page, 'Demostración pública');
-    await link('Crear una cuenta').click();
+    await link('Ver sitio público').click();
+    await heading('Panel general del taller');
+    await heading('Inventario de repuestos');
+    assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '4');
+    assert.equal(await page.getByText('Cliente de prueba', { exact: true }).count(), 0);
+    await link('Área de gestión').click();
+    await link('Registrate').click();
 
-    const exampleEmail = 'demo-navegador@example.test';
-    const checkbox = page.getByRole('checkbox', { name: 'Empezar con datos de ejemplo' });
-    assert.equal(await checkbox.isChecked(), true);
-    await field('Nombre completo').fill('Cuenta de demostración');
-    await field('Correo electrónico').fill(exampleEmail);
+    const viewerEmail = 'usuario-navegador@example.test';
+    await field('Nombre completo').fill('Usuario común');
+    await field('Correo electrónico').fill(viewerEmail);
     await field('Contraseña').fill(testPassword);
     await field('Confirmar contraseña').fill(testPassword);
     await button('Registrarme').click();
     await heading('Revisá tu correo');
-
-    const exampleToken = harness.tokenFor(exampleEmail);
-    assert.ok(exampleToken);
-    await page.goto(`${frontendOrigin}/verificar-correo#token=${exampleToken}`);
+    const viewerToken = harness.tokenFor(viewerEmail);
+    assert.ok(viewerToken);
+    await page.goto(`${frontendOrigin}/verificar-correo#token=${viewerToken}`);
     await button('Verificar mi correo').click();
     await heading('Correo verificado');
     await link('Iniciar sesión').click();
-    await field('Correo electrónico').fill(exampleEmail);
+    await field('Correo electrónico').fill(viewerEmail);
     await field('Contraseña').fill(testPassword);
     await button('Ingresar').click();
     await heading('Órdenes por estado');
-    await page.getByText('Este taller incluye datos ficticios de ejemplo.').waitFor();
-    assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '3');
-    await checkWidths(page, 'Panel con datos de ejemplo');
+    assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '4');
+    assert.equal(await page.getByRole('link', { name: 'Nueva orden', exact: true }).count(), 0);
+    await page.getByRole('link', { name: 'TP-000004', exact: true }).click();
+    await heading('Historial de estados');
+    assert.equal(await page.getByRole('link', { name: 'Editar orden', exact: true }).count(), 0);
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser?.close();

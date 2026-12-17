@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation } from '../../api/useMutation.js';
 import { useQuery } from '../../api/useQuery.js';
+import { useAuth } from '../../app/AuthProvider.jsx';
 import { dateRange, dateTimeLabel, movementLabels, numberLabel } from '../../app/format.js';
 import { useFilters } from '../../app/useFilters.js';
 import { DateFilters } from '../../components/DateFilters.jsx';
@@ -12,6 +13,7 @@ import { movementColumns, movementSummary } from '../../components/RecordColumns
 import { Card, DetailFields, MovementType, PageHeader, PagedTable } from '../../components/UI.jsx';
 
 export function StockList() {
+  const { user } = useAuth();
   const filters = useFilters();
   const type = filters.read('type');
   const product = filters.read('product');
@@ -21,7 +23,7 @@ export function StockList() {
 
   return <>
     <PageHeader title="Movimientos de stock" description="Consultá el historial de entradas, salidas y ajustes."
-      actions={<Link className="button button--primary" to="/movimientos/nuevo"><PackagePlus size={19} /> Registrar movimiento</Link>} />
+      actions={user.canManageWorkshop && <Link className="button button--primary" to="/movimientos/nuevo"><PackagePlus size={19} /> Registrar movimiento</Link>} />
     <Card>
       <div className="filter-bar">
         <ResourcePicker label="Producto" path="/products" value={product} all="Todos" onChange={(value) => filters.update('product', value)} />

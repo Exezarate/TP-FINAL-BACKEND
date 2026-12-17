@@ -13,7 +13,7 @@ const mailField = { type: 'email', autoComplete: 'email', required: true, maxLen
 function AuthShell({ title, description, children }) {
   return <main className="auth-layout">
     <div className="auth-side">
-      <Link to="/ingresar" className="logo-link"><Wordmark /></Link>
+      <Link to="/" className="logo-link"><Wordmark /></Link>
       <section className="auth-content">
         <header><h1>{title}</h1><p>{description}</p></header>
         {children}
@@ -52,7 +52,7 @@ export function Login() {
     setError(null);
     try {
       const user = await auth.signIn(values);
-      navigate(user.canAccessWorkshop ? '/' : '/perfil', { replace: true });
+      navigate(user.canAccessWorkshop ? '/gestion' : '/perfil', { replace: true });
     } catch (cause) {
       setError(apiError(cause));
     } finally {
@@ -69,7 +69,7 @@ export function Login() {
     </form>
     <div className="auth-links">
       <p>¿Todavía no tenés cuenta? <Link to="/registro">Registrate</Link></p>
-      <Link to="/demo">Ver demostración</Link>
+      <Link to="/">Ver sitio público</Link>
       <Link to="/ingresar?reenviar=1">Reenviar correo de verificación</Link>
     </div>
   </AuthShell>;
@@ -77,7 +77,6 @@ export function Login() {
 
 export function Register() {
   const [values, setValues] = useState({ name: '', email: '', password: '', confirmPassword: '' });
-  const [includeExampleData, setIncludeExampleData] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
   const [validation, setValidation] = useState(null);
   const mutation = useMutation();
@@ -93,7 +92,7 @@ export function Register() {
       setValidation({ message: 'La contraseña supera el límite de 72 bytes.' });
       return;
     }
-    const result = await mutation.submit('/auth/register', { ...values, includeExampleData });
+    const result = await mutation.submit('/auth/register', values);
     if (result.ok) setConfirmed(true);
   }
 
@@ -109,17 +108,13 @@ export function Register() {
         <Field label="Correo electrónico" value={values.email} onChange={onField(setValues, 'email')} {...mailField} />
         <PasswordField autoComplete="new-password" minLength={10} hint="Usá al menos 10 caracteres." value={values.password} onChange={onField(setValues, 'password')} />
         <PasswordField label="Confirmar contraseña" autoComplete="new-password" minLength={10} value={values.confirmPassword} onChange={onField(setValues, 'confirmPassword')} />
-        <label className="auth-example-option">
-          <input type="checkbox" checked={includeExampleData} onChange={(event) => setIncludeExampleData(event.target.checked)} />
-          <span>Empezar con datos de ejemplo</span>
-        </label>
         <button className="button button--primary auth-submit" type="submit" disabled={mutation.busy}>
           {mutation.busy ? 'Registrando…' : 'Registrarme'}
         </button>
       </form>
       <div className="auth-links">
         <p>¿Ya tenés cuenta? <Link to="/ingresar">Ingresá</Link></p>
-        <Link to="/demo">Ver demostración</Link>
+        <Link to="/">Ver sitio público</Link>
       </div>
     </>}
   </AuthShell>;

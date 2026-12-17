@@ -32,7 +32,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 | `EMAIL_USER` y `EMAIL_PASSWORD` | Credenciales SMTP. Se completan juntas. Un buzón local sin autenticación puede dejar ambas vacías. |
 | `EMAIL_FROM` | Remitente autorizado por el proveedor. |
 | `FRONTEND_URL` | Origen del frontend para CORS y enlaces de correo. |
-| `WORKSHOP_ALLOWED_EMAILS` | Lista opcional, separada por comas, de quienes conservan acceso al taller compartido anterior. Cada cuenta verificada fuera de esa lista accede a su propio taller. |
+| `WORKSHOP_ADMIN_EMAIL` | Correo del administrador. La cuenta debe verificar el correo para obtener permiso de edición. Las demás cuentas verificadas tienen permiso de consulta. |
 
 ## Arquitectura y datos
 
@@ -57,16 +57,16 @@ La API usa el prefijo `/api`. Los listados reciben `page` y `limit`, con límite
 
 | Área | Rutas |
 | --- | --- |
-| Públicos | `GET /health`, `GET /examples` |
+| Públicos | `GET /health`, `GET /public/workshop` |
 | Autenticación | `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/login`, `GET /auth/me` |
 | Catálogos | `GET`, `POST /customers`, `/devices`, `/categories`, `/products`. En cada recurso, `GET`, `PUT`, `DELETE /:id`. |
 | Reparaciones | `GET`, `POST /repairs`. `GET`, `PUT /repairs/:id`. `PATCH /repairs/:id/status`, `GET /repairs/:id/history`, `POST /repairs/:id/parts`. |
 | Stock | `GET`, `POST /stock-movements`, `GET /stock-movements/:id` |
-| Dashboard | `GET /dashboard`, `POST /dashboard/examples` |
+| Dashboard | `GET /dashboard` |
 
-Usá el enlace recibido para verificar el correo, luego iniciá sesión con `POST /api/auth/login`. Las rutas operativas reciben `Authorization: Bearer <JWT>` y consultan únicamente el taller de la cuenta autenticada.
+Usá el enlace recibido para verificar el correo, luego iniciá sesión con `POST /api/auth/login`. Las rutas operativas reciben `Authorization: Bearer <JWT>` y consultan un único taller compartido. Las mutaciones requieren el rol de administrador.
 
-La vista pública `GET /api/examples` devuelve órdenes y repuestos ficticios para la demostración. El registro acepta el booleano opcional `includeExampleData`. Con `true`, la verificación carga un taller personal de ejemplo. `POST /api/dashboard/examples` permite la misma carga desde una sesión personal y devuelve `loaded: false` si ya se realizó. Los ejemplos se insertan una sola vez dentro de una transacción.
+La vista pública `GET /api/public/workshop` muestra los indicadores, las órdenes recientes y las existencias del taller general. Expone únicamente los campos necesarios para esa consulta pública. La primera inicialización carga órdenes e inventario ficticios en el taller compartido dentro de una transacción.
 
 Ejemplo de `POST /api/customers`
 

@@ -463,7 +463,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"token\": \"<JWT>\",\n    \"user\": {\n      \"id\": \"000000000000000000000001\",\n      \"name\": \"Técnica de ejemplo\",\n      \"email\": \"operador@example.test\",\n      \"isVerified\": true,\n      \"canAccessWorkshop\": true,\n      \"createdAt\": \"2026-12-01T13:00:00.000Z\"\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"token\": \"<JWT>\",\n    \"user\": {\n      \"id\": \"000000000000000000000001\",\n      \"name\": \"Técnica de ejemplo\",\n      \"email\": \"operador@example.test\",\n      \"isVerified\": true,\n      \"canAccessWorkshop\": true,\n      \"createdAt\": \"2026-12-01T13:00:00.000Z\",\n      \"role\": \"admin\",\n      \"canManageWorkshop\": true\n    }\n  }\n}"
             }
           ]
         },
@@ -521,7 +521,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"000000000000000000000001\",\n    \"name\": \"Técnica de ejemplo\",\n    \"email\": \"operador@example.test\",\n    \"isVerified\": true,\n    \"canAccessWorkshop\": true,\n    \"createdAt\": \"2026-12-01T13:00:00.000Z\"\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"000000000000000000000001\",\n    \"name\": \"Técnica de ejemplo\",\n    \"email\": \"operador@example.test\",\n    \"isVerified\": true,\n    \"canAccessWorkshop\": true,\n    \"createdAt\": \"2026-12-01T13:00:00.000Z\",\n    \"role\": \"admin\",\n    \"canManageWorkshop\": true\n  }\n}"
             }
           ]
         }
@@ -3094,84 +3094,6 @@
           ]
         },
         {
-          "name": "Cargar datos de ejemplo",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "description": "Carga datos ficticios en el taller personal. Una repetición devuelve loaded: false.",
-            "url": {
-              "raw": "{{baseUrl}}/dashboard/examples",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "dashboard",
-                "examples"
-              ]
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplos cargados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [],
-                "description": "Carga datos ficticios en el taller personal. Una repetición devuelve loaded: false.",
-                "url": {
-                  "raw": "{{baseUrl}}/dashboard/examples",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "dashboard",
-                    "examples"
-                  ]
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"data\": {\n    \"loaded\": true\n  }\n}"
-            },
-            {
-              "name": "Ejemplos ya cargados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [],
-                "description": "Carga datos ficticios en el taller personal. Una repetición devuelve loaded: false.",
-                "url": {
-                  "raw": "{{baseUrl}}/dashboard/examples",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "dashboard",
-                    "examples"
-                  ]
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"data\": {\n    \"loaded\": false\n  }\n}"
-            }
-          ]
-        },
-        {
           "name": "Comprobar disponibilidad",
           "event": [
             {
@@ -3234,7 +3156,7 @@
           ]
         },
         {
-          "name": "Ver datos de demostración",
+          "name": "Consultar el taller público",
           "request": {
             "auth": {
               "type": "noauth"
@@ -3242,18 +3164,19 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/examples",
+              "raw": "{{baseUrl}}/public/workshop",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "examples"
+                "public",
+                "workshop"
               ]
             }
           },
           "response": [
             {
-              "name": "Orden y repuesto de ejemplo",
+              "name": "Resumen público del taller",
               "originalRequest": {
                 "auth": {
                   "type": "noauth"
@@ -3261,12 +3184,13 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/examples",
+                  "raw": "{{baseUrl}}/public/workshop",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
-                    "examples"
+                    "public",
+                    "workshop"
                   ]
                 }
               },
@@ -3280,7 +3204,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"orders\": [\n      {\n        \"id\": \"EJ-A32-01\",\n        \"customer\": \"Martina Suárez (ejemplo)\",\n        \"device\": \"Samsung Galaxy A32\",\n        \"problemDescription\": \"La batería se descarga rápidamente y el teléfono se apaga al 20 %.\",\n        \"status\": \"IN_REPAIR\"\n      }\n    ],\n    \"products\": [\n      {\n        \"id\": \"EJ-BAT-A32\",\n        \"name\": \"Batería Galaxy A32 (ejemplo)\",\n        \"sku\": \"EJ-BAT-A32\",\n        \"minimumStock\": 2,\n        \"stock\": 6\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"metrics\": {\n      \"totalOrders\": 3,\n      \"pendingOrders\": 1,\n      \"inProgressOrders\": 1,\n      \"completedOrders\": 1,\n      \"customers\": 3,\n      \"products\": 4,\n      \"lowStockProducts\": 2\n    },\n    \"orders\": [\n      {\n        \"id\": \"TP-000001\",\n        \"orderNumber\": \"TP-000001\",\n        \"device\": \"Samsung Galaxy A32\",\n        \"status\": \"IN_REPAIR\"\n      }\n    ],\n    \"products\": [\n      {\n        \"id\": \"EJ-BAT-A32\",\n        \"name\": \"Batería Galaxy A32 (ejemplo)\",\n        \"sku\": \"EJ-BAT-A32\",\n        \"minimumStock\": 2,\n        \"stock\": 6\n      }\n    ]\n  }\n}"
             }
           ]
         }

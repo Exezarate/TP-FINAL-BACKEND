@@ -6,6 +6,7 @@ const userSchema = new Schema({
   password: { type: String, required: true, select: false },
   isVerified: { type: Boolean, default: false, required: true },
   exampleDataState: { type: String, enum: ['requested', 'loaded'] },
+  systemAccount: { type: Boolean, select: false },
   verificationTokenHash: { type: String, select: false },
   verificationTokenExpires: { type: Date, select: false },
 }, { timestamps: true });

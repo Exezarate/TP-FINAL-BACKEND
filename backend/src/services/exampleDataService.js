@@ -1,11 +1,14 @@
+import { randomBytes } from 'node:crypto';
+import bcrypt from 'bcrypt';
 import { createCatalog } from '../repositories/catalogRepository.js';
 import { createRepair, ensureOrderCounter, nextOrderNumber } from '../repositories/repairRepository.js';
 import { createMovement } from '../repositories/stockRepository.js';
-import { claimExampleData } from '../repositories/userRepository.js';
-import { conflict } from '../utils/httpError.js';
+import { generalWorkshop, transaction } from '../repositories/shared.js';
+import { claimExampleData, findExampleAuthor, upsertExampleAuthor } from '../repositories/userRepository.js';
 import { normalizeName } from '../utils/normalize.js';
 
 const hour = 60 * 60 * 1000;
+const exampleAuthorEmail = 'muestras@taller-pro.invalid';
 const cases = [
   {
     customer: 'Martina Suárez (ejemplo)',
@@ -45,33 +48,21 @@ const cases = [
   },
 ];
 
-export function getExamplePreview() {
-  return {
-    orders: cases.map(({ customer, device, problemDescription, states }) => ({
-      id: device.serialNumber, customer, device: `${device.brand} ${device.model}`,
-      problemDescription, status: states.at(-1),
-    })),
-    products: cases.flatMap(({ parts }) => parts.map(({ sku, name, minimumStock, received, used = 0 }) => ({
-      id: sku, sku, name, minimumStock, stock: received - used,
-    }))),
-  };
-}
-
-async function addExampleCase(workshop, session, example, openedAt) {
+async function addExampleCase(workshop, user, session, example, openedAt) {
   const customer = await createCatalog(workshop, 'customers', { name: example.customer, notes: 'Registro ficticio de demostración.' }, session);
   const category = await createCatalog(workshop, 'categories', {
     name: example.category, nameKey: normalizeName(example.category), description: 'Categoría ficticia de demostración.',
   }, session);
   const device = await createCatalog(workshop, 'devices', { ...example.device, customer: customer._id }, session);
   const statusHistory = example.states.map((to, index) => ({
-    from: example.states[index - 1] ?? null, to, changedAt: new Date(openedAt + index * hour), changedBy: workshop,
+    from: example.states[index - 1] ?? null, to, changedAt: new Date(openedAt + index * hour), changedBy: user,
   }));
   const orderNumber = await nextOrderNumber(workshop, session);
   const order = await createRepair(workshop, {
     orderNumber, customer: customer._id, category: category._id, device: device._id,
     problemDescription: example.problemDescription, diagnosis: example.diagnosis,
     estimatedCost: example.estimatedCost, finalCost: example.finalCost,
-    status: example.states.at(-1), statusHistory, createdBy: workshop, createdAt: statusHistory[0].changedAt,
+    status: example.states.at(-1), statusHistory, createdBy: user, createdAt: statusHistory[0].changedAt,
     observations: 'Orden ficticia de demostración.',
   }, session);
 
@@ -81,7 +72,7 @@ async function addExampleCase(workshop, session, example, openedAt) {
     }, session);
     if (received) {
       await createMovement(workshop, {
-        product: product._id, user: workshop, type: 'ENTRY',
+        product: product._id, user, type: 'ENTRY',
         quantity: received, previousStock: 0, newStock: received, createdAt: new Date(openedAt - hour),
         reason: 'Ingreso de inventario de ejemplo.', idempotencyKey: `ejemplos-${part.sku}-entrada`,
       }, session);
@@ -89,7 +80,7 @@ async function addExampleCase(workshop, session, example, openedAt) {
     if (used) {
       const installedAt = statusHistory.find(({ to }) => to === 'IN_REPAIR').changedAt;
       await createMovement(workshop, {
-        product: product._id, user: workshop, type: 'EXIT', repairOrder: order._id,
+        product: product._id, user, type: 'EXIT', repairOrder: order._id,
         quantity: used, previousStock: received, newStock: received - used, createdAt: installedAt,
         reason: 'Repuesto utilizado en la orden de ejemplo.', idempotencyKey: `ejemplos-${part.sku}-salida`,
       }, session);
@@ -97,14 +88,31 @@ async function addExampleCase(workshop, session, example, openedAt) {
   }
 }
 
-export async function loadWorkshopExamples(workshop, session) {
-  if (workshop === null) throw conflict('PERSONAL_WORKSHOP_REQUIRED', 'Los datos de ejemplo se cargan en un taller personal.');
-  if (!await claimExampleData(workshop, session)) return false;
+async function exampleAuthor() {
+  const existing = await findExampleAuthor(exampleAuthorEmail);
+  if (existing) return existing;
 
-  await ensureOrderCounter(workshop, session);
-  const now = Date.now();
-  for (const [index, example] of cases.entries()) {
-    await addExampleCase(workshop, session, example, now - (cases.length - index) * 24 * hour);
+  const password = await bcrypt.hash(randomBytes(32).toString('base64url'), 12);
+  try {
+    return await upsertExampleAuthor(exampleAuthorEmail, password);
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    const winner = await findExampleAuthor(exampleAuthorEmail);
+    if (!winner) throw error;
+    return winner;
   }
-  return true;
+}
+
+export async function initializeGeneralWorkshop() {
+  const author = await exampleAuthor();
+  if (author.exampleDataState === 'loaded') return;
+
+  await transaction(async (session) => {
+    if (!await claimExampleData(author._id, session)) return;
+    await ensureOrderCounter(generalWorkshop, session);
+    const now = Date.now();
+    for (const [index, example] of cases.entries()) {
+      await addExampleCase(generalWorkshop, author._id, session, example, now - (cases.length - index) * 24 * hour);
+    }
+  });
 }

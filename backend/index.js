@@ -3,6 +3,7 @@ import { createApp } from './src/app.js';
 import { connectDatabase } from './src/config/database.js';
 import { readConfig } from './src/config/env.js';
 import { createMailer } from './src/config/mailer.js';
+import { initializeGeneralWorkshop } from './src/services/exampleDataService.js';
 
 const server = express();
 server.disable('x-powered-by');
@@ -32,10 +33,12 @@ function unavailable(request, response) {
 server.use(async (request, response) => {
   if (!application) return unavailable(request, response);
 
-  connection ??= connectDatabase(config.mongodbUri).catch((error) => {
-    connection = undefined;
-    throw error;
-  });
+  connection ??= connectDatabase(config.mongodbUri)
+    .then(initializeGeneralWorkshop)
+    .catch((error) => {
+      connection = undefined;
+      throw error;
+    });
   try {
     await connection;
   } catch (error) {

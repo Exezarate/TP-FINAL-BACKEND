@@ -5,7 +5,9 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { readConfig } from '../src/config/env.js';
+import { Customer } from '../src/models/Customer.js';
 import { User } from '../src/models/User.js';
+import { initializeGeneralWorkshop } from '../src/services/exampleDataService.js';
 import { startHarness, testEmail, testPassword, testSecret } from '../test-support/harness.js';
 
 let harness;
@@ -78,6 +80,8 @@ test('registro, SMTP, reenvío, vencimiento y JWT con acceso operativo', async (
   accessToken = token;
   operatorId = user.id;
   assert.equal(user.canAccessWorkshop, true);
+  assert.equal(user.role, 'admin');
+  assert.equal(user.canManageWorkshop, true);
   assert.equal(user.password, undefined);
   assert.equal(user.verificationTokenHash, undefined);
   const me = await authorized('get', '/auth/me').expect(200);
@@ -331,111 +335,49 @@ test('acepta la clave de aplicación de Gmail con espacios y comprueba la conexi
   assert.equal(await User.exists({ email }), null);
 });
 
-test('una cuenta verificada usa un taller propio y sus registros quedan aislados', async () => {
-  const legacy = await setup();
-  const legacyOrder = await create('/repairs', {
-    customerId: legacy.customer.id, deviceId: legacy.device.id, categoryId: legacy.category.id,
-    problemDescription: 'Orden del taller anterior',
-  });
-  await stock({ productId: legacy.product.id, type: 'ENTRY', quantity: 3, reason: 'Inventario del taller anterior' }).expect(201);
-  const legacyDeviceInput = {
-    customerId: legacy.customer.id, type: 'Notebook', brand: 'Marca', model: 'Modelo', serialNumber: 'SERIE-1',
-  };
-  await authorized('put', `/devices/${legacy.device.id}`).send(legacyDeviceInput).expect(200);
-
-  const email = 'personal@example.test';
-  await http.post('/api/auth/register').send(account(email)).expect(202);
-  await http.post('/api/auth/login').send({ email, password: testPassword }).expect(403);
-  await http.post('/api/auth/verify-email').send({ token: harness.tokenFor(email) }).expect(200);
-  const { body } = await http.post('/api/auth/login').send({ email, password: testPassword }).expect(200);
-  assert.equal(body.data.user.canAccessWorkshop, true);
-  const personal = (method, path) => http[method](`/api${path}`).set('Authorization', `Bearer ${body.data.token}`);
-  const dashboard = await personal('get', '/dashboard').expect(200);
-  assert.equal(dashboard.body.data.metrics.customers, 0);
-  assert.equal(dashboard.body.data.metrics.products, 0);
-  assert.equal(dashboard.body.data.metrics.totalOrders, 0);
-  assert.equal(dashboard.body.data.recentStockMovements.length, 0);
-
-  await personal('get', `/customers/${legacy.customer.id}`).expect(404);
-  await personal('get', `/repairs/${legacyOrder.id}/history`).expect(404);
-  await personal('delete', `/products/${legacy.product.id}`).expect(404);
-  await personal('post', '/devices').send(legacyDeviceInput).expect(422);
-  await personal('post', '/products').send(legacy.productInput).expect(422);
-  await personal('post', '/stock-movements').set('Idempotency-Key', movementKey())
-    .send({ productId: legacy.product.id, type: 'ENTRY', quantity: 5, reason: 'Producto ajeno' }).expect(422);
-  await personal('post', '/customers').send({ name: 'Inválido', phone: '555-0191', workshop: null }).expect(422);
-
-  const own = async (path, data) => (await personal('post', path).send(data).expect(201)).body.data;
-  const customer = await own('/customers', { name: 'Cliente personal', email: 'cliente@example.test' });
-  const category = await own('/categories', { name: legacy.category.name });
-  const device = await own('/devices', { ...legacyDeviceInput, customerId: customer.id });
-  const product = await own('/products', { ...legacy.productInput, categoryId: category.id });
-  const order = await own('/repairs', {
+test('el administrador y el usuario común consultan el mismo taller con permisos distintos', async () => {
+  const { customer, category, device } = await setup();
+  const archived = await Customer.create({ name: 'Registro personal previo', workshop: operatorId });
+  const order = await create('/repairs', {
     customerId: customer.id, deviceId: device.id, categoryId: category.id,
-    problemDescription: 'Orden personal',
+    problemDescription: 'Descripción privada del cliente',
   });
-  assert.equal(order.orderNumber, 'TP-000001');
-  assert.equal(customer.workshop, undefined);
-  const history = await personal('get', `/repairs/${order.id}/history`).expect(200);
-  assert.equal(history.body.data[0].to, 'RECEIVED');
+  const email = 'usuario-comun@example.test';
+  await http.post('/api/auth/register').send({ ...account(email), role: 'admin' }).expect(422);
+  await http.post('/api/auth/register').send(account(email)).expect(202);
+  await http.post('/api/auth/verify-email').send({ token: harness.tokenFor(email) }).expect(200);
+  const { body: { data: visitor } } = await http.post('/api/auth/login').send({ email, password: testPassword }).expect(200);
+  const viewer = (method, path) => http[method](`/api${path}`).set('Authorization', `Bearer ${visitor.token}`);
 
-  await personal('post', '/stock-movements').set('Idempotency-Key', movementKey())
-    .send({ productId: product.id, type: 'ENTRY', quantity: 2, reason: 'Inventario personal' }).expect(201);
-  const stocks = await personal('get', '/stock-movements').expect(200);
-  assert.equal(stocks.body.pagination.total, 1);
-  assert.equal(stocks.body.data[0].product.id, product.id);
-  await authorized('get', `/customers/${customer.id}`).expect(404);
-  const oldProduct = await authorized('get', `/products/${legacy.product.id}`).expect(200);
-  assert.equal(oldProduct.body.data.stock, 3);
-  const recents = await personal('get', '/dashboard').expect(200);
-  assert.equal(recents.body.data.metrics.totalOrders, 1);
-  assert.equal(recents.body.data.recentOrders[0].id, order.id);
+  assert.equal(visitor.user.role, 'user');
+  assert.equal(visitor.user.canManageWorkshop, false);
+  await viewer('get', `/customers/${customer.id}`).expect(200);
+  await viewer('get', `/repairs/${order.id}`).expect(200);
+  await viewer('get', `/customers/${archived.id}`).expect(404);
+  await authorized('get', `/customers/${archived.id}`).expect(404);
+
+  const denied = await viewer('post', '/customers').send({ name: 'Sin permiso', phone: '555-0109' }).expect(403);
+  assert.equal(denied.body.error.code, 'ADMIN_REQUIRED');
+  await viewer('put', `/customers/${customer.id}`).send({ name: 'Sin permiso', phone: '555-0109' }).expect(403);
+  await viewer('delete', `/customers/${customer.id}`).expect(403);
+  await viewer('patch', `/repairs/${order.id}/status`).send({ expectedStatus: 'RECEIVED', status: 'IN_DIAGNOSIS' }).expect(403);
+  const { body: { data: adminPanel } } = await authorized('get', '/dashboard').expect(200);
+  const { body: { data: viewerPanel } } = await viewer('get', '/dashboard').expect(200);
+  assert.deepEqual(viewerPanel.metrics, adminPanel.metrics);
 });
 
-test('los ejemplos se cargan una sola vez en el taller personal y conservan sus relaciones', async () => {
-  async function registerPersonal(email, includeExampleData) {
-    await http.post('/api/auth/register').send({ ...account(email), includeExampleData }).expect(202);
-    await http.post('/api/auth/verify-email').send({ token: harness.tokenFor(email) }).expect(200);
-    const { body } = await http.post('/api/auth/login').send({ email, password: testPassword }).expect(200);
-    return (method, path) => http[method](`/api${path}`).set('Authorization', `Bearer ${body.data.token}`);
-  }
+test('el taller público refleja los registros compartidos y la carga inicial es idempotente', async () => {
+  const { body: { data: before } } = await http.get('/api/public/workshop').expect(200);
+  await Promise.all([initializeGeneralWorkshop(), initializeGeneralWorkshop()]);
+  await initializeGeneralWorkshop();
 
-  await http.post('/api/dashboard/examples').expect(401);
-  await authorized('post', '/dashboard/examples').expect(409);
-  const { body: { data: preview } } = await http.get('/api/examples').expect(200);
-  assert.equal(preview.orders.length, 3);
-  assert.equal(preview.products.length, 4);
-  assert.ok(preview.orders.every(({ customer }) => customer.endsWith('(ejemplo)')));
-
-  const withExamples = await registerPersonal('taller-ejemplo@example.test', true);
-  const { body: { data: demo } } = await withExamples('get', '/dashboard').expect(200);
-  assert.equal(demo.hasExampleData, true);
-  assert.equal(demo.canLoadExampleData, false);
-  assert.deepEqual(demo.metrics, {
-    totalOrders: 3, pendingOrders: 1, inProgressOrders: 1, completedOrders: 1,
-    customers: 3, products: 4, lowStockProducts: 2,
-  });
-  assert.equal(demo.recentStockMovements.length, 5);
-  const active = demo.recentOrders.find((order) => order.status === 'IN_REPAIR');
-  const { body: { data: history } } = await withExamples('get', `/repairs/${active.id}/history`).expect(200);
-  assert.deepEqual(history.map(({ to }) => to), ['RECEIVED', 'IN_DIAGNOSIS', 'QUOTE_PENDING', 'IN_REPAIR']);
-  const { body: { data: used } } = await withExamples('get', `/stock-movements?repairOrder=${active.id}`).expect(200);
-  assert.equal(used[0].type, 'EXIT');
-  assert.equal(used[0].newStock, used[0].previousStock - used[0].quantity);
-  await withExamples('post', '/dashboard/examples').expect(200, { data: { loaded: false } });
-
-  const personal = await registerPersonal('taller-vacio@example.test', false);
-  const { body: { data: empty } } = await personal('get', '/dashboard').expect(200);
-  assert.equal(empty.metrics.totalOrders, 0);
-  assert.equal(empty.canLoadExampleData, true);
-  await personal('get', `/repairs/${active.id}`).expect(404);
-  const responses = await Promise.all([
-    personal('post', '/dashboard/examples').expect(200),
-    personal('post', '/dashboard/examples').expect(200),
-  ]);
-  assert.deepEqual(responses.map(({ body }) => body.data.loaded).sort(), [false, true]);
-  const { body: { data: loaded } } = await personal('get', '/dashboard').expect(200);
-  assert.equal(loaded.metrics.totalOrders, 3);
-  assert.equal(loaded.hasExampleData, true);
-  assert.equal((await withExamples('get', '/dashboard').expect(200)).body.data.metrics.totalOrders, 3);
+  const { body: { data: shared } } = await http.get('/api/public/workshop').expect(200);
+  assert.equal(shared.metrics.totalOrders, before.metrics.totalOrders + 3);
+  assert.equal(shared.metrics.products, before.metrics.products + 4);
+  assert.ok(shared.products.some(({ sku }) => sku === 'EJ-BAT-A32'));
+  assert.ok(shared.orders.some(({ device }) => device === 'Sony PlayStation 4 Slim'));
+  assert.ok(shared.orders.every((row) => !('customer' in row) && !('problemDescription' in row)));
+  assert.ok(shared.products.every((row) => !('purchasePrice' in row)));
+  assert.equal((await http.get('/api/examples').expect(200)).body.data.metrics.totalOrders, shared.metrics.totalOrders);
+  await http.get('/api/dashboard').expect(401);
 });

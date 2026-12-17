@@ -6,7 +6,7 @@ import { initials } from './format.js';
 import { useAuth } from './AuthProvider.jsx';
 
 const navigation = [
-  { label: 'General', items: [{ path: '/', label: 'Inicio', Icon: LayoutDashboard }] },
+  { label: 'General', items: [{ path: '/gestion', label: 'Inicio', Icon: LayoutDashboard }] },
   { label: 'Taller', items: [
     { path: '/ordenes', label: 'Órdenes de reparación', Icon: ClipboardList },
     { path: '/clientes', label: 'Clientes', Icon: Users },
@@ -30,7 +30,7 @@ function Navigation({ canAccess, onNavigate }) {
   return <nav className="navigation" aria-label="Navegación principal">
     {canAccess && navigation.map(({ label, items }) => <div key={label} className="nav-group">
       <span className="nav-label">{label}</span>
-      {items.map(({ path, label: title, Icon }) => <NavLink key={path} to={path} end={path === '/'} onClick={onNavigate}>
+      {items.map(({ path, label: title, Icon }) => <NavLink key={path} to={path} end={path === '/gestion'} onClick={onNavigate}>
         <Icon size={19} aria-hidden="true" /> <span>{title}</span>
       </NavLink>)}
     </div>)}
@@ -48,7 +48,7 @@ export function Layout() {
   const drawer = useRef(null);
   const mobileMenu = useRef(null);
   const area = navigation.flatMap(({ items }) => items).find(({ path }) =>
-    path === '/' ? location.pathname === path : location.pathname.startsWith(path),
+    location.pathname === path || location.pathname.startsWith(`${path}/`),
   )?.label ?? 'Mi perfil';
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export function Layout() {
   return <div className="layout">
     <a className="skip-link" href="#contenido">Ir al contenido</a>
     <aside className="sidebar">
-      <Link to={user.canAccessWorkshop ? '/' : '/perfil'} className="logo-link"><Wordmark /></Link>
+      <Link to={user.canAccessWorkshop ? '/gestion' : '/perfil'} className="logo-link"><Wordmark /></Link>
       <Navigation canAccess={user.canAccessWorkshop} />
     </aside>
     <dialog ref={drawer} className="nav-drawer" aria-label="Menú principal" onCancel={(event) => {

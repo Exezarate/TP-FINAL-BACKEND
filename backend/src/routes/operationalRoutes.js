@@ -4,9 +4,8 @@ import { repairController } from '../controllers/repairController.js';
 import { send } from '../controllers/respond.js';
 import { stockController } from '../controllers/stockController.js';
 import { requireIdempotency, validateBody, validateId, validateQuery } from '../middlewares/validate.js';
-import { transaction } from '../repositories/shared.js';
 import { getDashboard } from '../services/dashboardService.js';
-import { loadWorkshopExamples } from '../services/exampleDataService.js';
+import { HttpError } from '../utils/httpError.js';
 import { bodyFields, queryFields } from '../validators/schemas.js';
 
 function catalogRoutes(resource, fields) {
@@ -22,6 +21,12 @@ function catalogRoutes(resource, fields) {
 
 export function operationalRoutes() {
   const router = Router();
+  router.use((req, _res, next) => {
+    if (req.user.role !== 'admin' && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      throw new HttpError(403, 'ADMIN_REQUIRED', 'Solo la cuenta administradora puede modificar el taller.');
+    }
+    next();
+  });
   router.use('/customers', catalogRoutes('customers', bodyFields.customer));
   router.use('/devices', catalogRoutes('devices', bodyFields.device));
   router.use('/categories', catalogRoutes('categories', bodyFields.category));
@@ -39,17 +44,6 @@ export function operationalRoutes() {
   router.get('/stock-movements/:id', validateId, stockController.get);
   router.post('/stock-movements', requireIdempotency, validateBody(bodyFields.movement), stockController.create);
 
-  router.get('/dashboard', async (req, res) => {
-    const dashboard = await getDashboard(req.workshop);
-    send(res, {
-      ...dashboard,
-      hasExampleData: req.user.hasExampleData,
-      canLoadExampleData: req.workshop !== null && !req.user.hasExampleData,
-    });
-  });
-  router.post('/dashboard/examples', async (req, res) => {
-    const loaded = await transaction((session) => loadWorkshopExamples(req.workshop, session));
-    send(res, { loaded });
-  });
+  router.get('/dashboard', async (req, res) => send(res, await getDashboard(req.workshop)));
   return router;
 }

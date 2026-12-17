@@ -1,5 +1,6 @@
 import { repairStatuses } from '../models/RepairOrder.js';
-import { readDashboard } from '../repositories/dashboardRepository.js';
+import { readDashboard, readPublicProducts } from '../repositories/dashboardRepository.js';
+import { generalWorkshop } from '../repositories/shared.js';
 
 export async function getDashboard(workshop) {
   const { statuses, recentOrders, recentStockMovements, ...counts } = await readDashboard(workshop);
@@ -17,5 +18,20 @@ export async function getDashboard(workshop) {
     ordersByStatus,
     recentOrders,
     recentStockMovements,
+  };
+}
+
+export async function getPublicWorkshop() {
+  const [dashboard, products] = await Promise.all([
+    getDashboard(generalWorkshop),
+    readPublicProducts(generalWorkshop),
+  ]);
+  return {
+    metrics: dashboard.metrics,
+    orders: dashboard.recentOrders.map(({ orderNumber, status, device }) => ({
+      id: orderNumber, orderNumber, status,
+      device: [device?.brand, device?.model].filter(Boolean).join(' '),
+    })),
+    products: products.map(({ sku, name, stock, minimumStock }) => ({ id: sku, sku, name, stock, minimumStock })),
   };
 }

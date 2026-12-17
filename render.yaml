@@ -18,7 +18,7 @@ services:
         value: 1h
       - key: FRONTEND_URL
         sync: false
-      - key: WORKSHOP_ALLOWED_EMAILS
+      - key: WORKSHOP_ADMIN_EMAIL
         sync: false
       - key: EMAIL_HOST
         sync: false

@@ -45,8 +45,7 @@ export function readConfig(env = process.env) {
     jwtSecret,
     jwtExpiresIn,
     frontendOrigin: frontendUrl.origin,
-    workshopEmails: new Set((env.WORKSHOP_ALLOWED_EMAILS || '')
-      .split(',').map(normalizeEmail).filter(Boolean)),
+    adminEmail: normalizeEmail(env.WORKSHOP_ADMIN_EMAIL || ''),
     trustProxy: env.RENDER === 'true' || env.VERCEL === '1' ? 1 : false,
     smtp: emailConfigured ? {
       host: emailHost,
