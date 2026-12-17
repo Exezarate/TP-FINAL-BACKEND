@@ -22,11 +22,6 @@ function Workshop() {
   return user.canAccessWorkshop ? <Outlet /> : <Navigate to="/perfil" replace />;
 }
 
-function Administrator() {
-  const { user } = useAuth();
-  return user.canManageWorkshop ? <Outlet /> : <Navigate to="/gestion" replace />;
-}
-
 function Guest({ children }) {
   const { user } = useAuth();
   return user ? <Navigate to={user.canAccessWorkshop ? '/gestion' : '/perfil'} replace /> : children;
@@ -47,23 +42,19 @@ export function App() {
       <Route path="/perfil" element={<Profile />} />
       <Route element={<Workshop />}>
         <Route path="/gestion" element={<Dashboard />} />
-        {Object.entries(catalogs).map(([resource, { path }]) => <Fragment key={resource}>
+        {Object.entries(catalogs).map(([resource, { path, newPath }]) => <Fragment key={resource}>
           <Route path={path} element={<CatalogList key={resource} resource={resource} />} />
+          <Route path={`${path}/${newPath}`} element={<CatalogForm resource={resource} />} />
           <Route path={`${path}/:id`} element={<CatalogDetail key={resource} resource={resource} />} />
+          <Route path={`${path}/:id/editar`} element={<CatalogForm resource={resource} editing />} />
         </Fragment>)}
         <Route path="/ordenes" element={<RepairList />} />
+        <Route path="/ordenes/nueva" element={<RepairForm />} />
         <Route path="/ordenes/:id" element={<RepairDetail />} />
+        <Route path="/ordenes/:id/editar" element={<RepairForm editing />} />
         <Route path="/movimientos" element={<StockList />} />
+        <Route path="/movimientos/nuevo" element={<StockForm />} />
         <Route path="/movimientos/:id" element={<StockDetail />} />
-        <Route element={<Administrator />}>
-          {Object.entries(catalogs).map(([resource, { path, newPath }]) => <Fragment key={resource}>
-            <Route path={`${path}/${newPath}`} element={<CatalogForm resource={resource} />} />
-            <Route path={`${path}/:id/editar`} element={<CatalogForm resource={resource} editing />} />
-          </Fragment>)}
-          <Route path="/ordenes/nueva" element={<RepairForm />} />
-          <Route path="/ordenes/:id/editar" element={<RepairForm editing />} />
-          <Route path="/movimientos/nuevo" element={<StockForm />} />
-        </Route>
         <Route path="*" element={<MissingPage />} />
       </Route>
     </Route>

@@ -80,8 +80,6 @@ test('registro, SMTP, reenvío, vencimiento y JWT con acceso operativo', async (
   accessToken = token;
   operatorId = user.id;
   assert.equal(user.canAccessWorkshop, true);
-  assert.equal(user.role, 'admin');
-  assert.equal(user.canManageWorkshop, true);
   assert.equal(user.password, undefined);
   assert.equal(user.verificationTokenHash, undefined);
   const me = await authorized('get', '/auth/me').expect(200);
@@ -335,35 +333,47 @@ test('acepta la clave de aplicación de Gmail con espacios y comprueba la conexi
   assert.equal(await User.exists({ email }), null);
 });
 
-test('el administrador y el usuario común consultan el mismo taller con permisos distintos', async () => {
-  const { customer, category, device } = await setup();
+test('dos cuentas verificadas consultan y modifican el mismo taller', async () => {
+  const { customer, category, device, product } = await setup();
   const archived = await Customer.create({ name: 'Registro personal previo', workshop: operatorId });
   const order = await create('/repairs', {
     customerId: customer.id, deviceId: device.id, categoryId: category.id,
     problemDescription: 'Descripción privada del cliente',
   });
-  const email = 'usuario-comun@example.test';
-  await http.post('/api/auth/register').send({ ...account(email), role: 'admin' }).expect(422);
+  const email = 'segunda-cuenta@example.test';
   await http.post('/api/auth/register').send(account(email)).expect(202);
   await http.post('/api/auth/verify-email').send({ token: harness.tokenFor(email) }).expect(200);
-  const { body: { data: visitor } } = await http.post('/api/auth/login').send({ email, password: testPassword }).expect(200);
-  const viewer = (method, path) => http[method](`/api${path}`).set('Authorization', `Bearer ${visitor.token}`);
+  const { body: { data: secondAccount } } = await http.post('/api/auth/login').send({ email, password: testPassword }).expect(200);
+  const second = (method, path) => http[method](`/api${path}`).set('Authorization', `Bearer ${secondAccount.token}`);
 
-  assert.equal(visitor.user.role, 'user');
-  assert.equal(visitor.user.canManageWorkshop, false);
-  await viewer('get', `/customers/${customer.id}`).expect(200);
-  await viewer('get', `/repairs/${order.id}`).expect(200);
-  await viewer('get', `/customers/${archived.id}`).expect(404);
+  await second('get', `/customers/${customer.id}`).expect(200);
+  await second('get', `/repairs/${order.id}`).expect(200);
+  await second('get', `/customers/${archived.id}`).expect(404);
   await authorized('get', `/customers/${archived.id}`).expect(404);
 
-  const denied = await viewer('post', '/customers').send({ name: 'Sin permiso', phone: '555-0109' }).expect(403);
-  assert.equal(denied.body.error.code, 'ADMIN_REQUIRED');
-  await viewer('put', `/customers/${customer.id}`).send({ name: 'Sin permiso', phone: '555-0109' }).expect(403);
-  await viewer('delete', `/customers/${customer.id}`).expect(403);
-  await viewer('patch', `/repairs/${order.id}/status`).send({ expectedStatus: 'RECEIVED', status: 'IN_DIAGNOSIS' }).expect(403);
-  const { body: { data: adminPanel } } = await authorized('get', '/dashboard').expect(200);
-  const { body: { data: viewerPanel } } = await viewer('get', '/dashboard').expect(200);
-  assert.deepEqual(viewerPanel.metrics, adminPanel.metrics);
+  const { body: { data: created } } = await second('post', '/customers')
+    .send({ name: 'Cliente de la segunda cuenta', phone: '555-0109' }).expect(201);
+  await second('put', `/customers/${customer.id}`).send({ name: 'Cliente compartido', phone: '555-0110' }).expect(200);
+  const { body: { data: updated } } = await authorized('get', `/customers/${customer.id}`).expect(200);
+  assert.equal(updated.name, 'Cliente compartido');
+  await second('delete', `/customers/${created.id}`).expect(204);
+  await second('patch', `/repairs/${order.id}/status`).send({ expectedStatus: 'RECEIVED', status: 'IN_DIAGNOSIS' }).expect(200);
+
+  const movement = (type, quantity) => ({
+    productId: product.id, type, quantity, reason: 'Movimiento del taller compartido',
+  });
+  await http.post('/api/stock-movements').send(movement('ENTRY', 5)).expect(401);
+  for (const [type, quantity, expected] of [['ENTRY', 5, 5], ['EXIT', 2, 3], ['ADJUSTMENT', 1, 1]]) {
+    const { body: { data: saved } } = await second('post', '/stock-movements').set('Idempotency-Key', movementKey())
+      .send(movement(type, quantity)).expect(201);
+    assert.equal(saved.newStock, expected);
+    assert.equal(saved.user, secondAccount.user.id);
+  }
+  const { body: { data: updatedProduct } } = await authorized('get', `/products/${product.id}`).expect(200);
+  assert.equal(updatedProduct.stock, 1);
+  const { body: { data: firstPanel } } = await authorized('get', '/dashboard').expect(200);
+  const { body: { data: secondPanel } } = await second('get', '/dashboard').expect(200);
+  assert.deepEqual(secondPanel.metrics, firstPanel.metrics);
 });
 
 test('el taller público refleja los registros compartidos y la carga inicial es idempotente', async () => {

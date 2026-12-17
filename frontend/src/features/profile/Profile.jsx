@@ -14,7 +14,6 @@ export function Profile() {
         <DetailFields fields={[
           ['Correo electrónico', profile.email],
           ['Verificación', profile.isVerified ? 'Correo verificado' : 'Pendiente'],
-          ['Rol', profile.role === 'admin' ? 'Administrador' : 'Usuario común'],
           ['Fecha de registro', dateLabel(profile.createdAt)],
         ]} />
       </Card>

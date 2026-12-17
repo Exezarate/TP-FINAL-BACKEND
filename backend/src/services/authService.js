@@ -27,15 +27,12 @@ function buildVerification() {
 
 export function createAuthService(config, mailer) {
   function profile(user) {
-    const role = user.isVerified && user.email === config.adminEmail ? 'admin' : 'user';
     return {
       id: String(user._id),
       name: user.name,
       email: user.email,
       isVerified: user.isVerified,
       canAccessWorkshop: user.isVerified,
-      role,
-      canManageWorkshop: role === 'admin',
       createdAt: user.createdAt,
     };
   }

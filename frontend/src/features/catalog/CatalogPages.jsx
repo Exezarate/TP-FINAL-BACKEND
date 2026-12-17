@@ -3,7 +3,6 @@ import { useDeferredValue, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation } from '../../api/useMutation.js';
 import { useQuery } from '../../api/useQuery.js';
-import { useAuth } from '../../app/AuthProvider.jsx';
 import { dateLabel, moneyLabel, numberLabel } from '../../app/format.js';
 import { useFilters } from '../../app/useFilters.js';
 import { Dialog } from '../../components/Dialog.jsx';
@@ -28,7 +27,6 @@ function catalogColumns(resource) {
 }
 
 export function CatalogList({ resource }) {
-  const { user } = useAuth();
   const config = catalogs[resource];
   const filters = useFilters();
   const search = useDeferredValue(filters.read('q').trim());
@@ -40,7 +38,7 @@ export function CatalogList({ resource }) {
 
   return <>
     <PageHeader title={config.label} description={config.description}
-      actions={user.canManageWorkshop && <Link className="button button--primary" to={`${config.path}/${config.newPath}`}><Plus size={19} /> {config.newTitle}</Link>} />
+      actions={<Link className="button button--primary" to={`${config.path}/${config.newPath}`}><Plus size={19} /> {config.newTitle}</Link>} />
     <Card className="list-card">
       <div className="filter-bar">
         <SearchField value={filters.read('q')} onChange={(value) => filters.update('q', value)} placeholder={config.searchLabel} />
@@ -110,12 +108,11 @@ function DeleteDialog({ config, resource, item, close }) {
 }
 
 function CatalogRecord({ resource, item }) {
-  const { user } = useAuth();
   const config = catalogs[resource];
   const [deleting, setDeleting] = useState(false);
 
   return <>
-    <PageHeader title={catalogTitle(resource, item)} back={config.path} actions={user.canManageWorkshop && <>
+    <PageHeader title={catalogTitle(resource, item)} back={config.path} actions={<>
       <button type="button" className="button button--danger" onClick={() => setDeleting(true)}><Trash2 size={18} /> Eliminar</button>
       <Link className="button button--primary" to={`${config.path}/${item.id}/editar`}><Pencil size={17} /> Editar</Link>
     </>} />
@@ -123,14 +120,14 @@ function CatalogRecord({ resource, item }) {
       <Card title="Datos del registro"><DetailFields fields={fieldsFor(resource, item)} /></Card>
       {resource === 'customers' && <RelatedList title="Dispositivos registrados" path="/devices" filter={{ customer: item.id }}
         columns={deviceColumns} empty="Este cliente todavía no tiene dispositivos."
-        action={user.canManageWorkshop && <Link className="button" to={`/dispositivos/nuevo?customer=${item.id}`}><Plus size={16} /> Agregar dispositivo</Link>} />}
+        action={<Link className="button" to={`/dispositivos/nuevo?customer=${item.id}`}><Plus size={16} /> Agregar dispositivo</Link>} />}
       {['customers', 'devices'].includes(resource) && <RelatedList title="Historial de reparaciones" path="/repairs"
         filter={{ [resource === 'customers' ? 'customer' : 'device']: item.id }} columns={repairColumns}
         empty="Todavía no hay órdenes asociadas."
-        action={user.canManageWorkshop && <Link className="button" to={`/ordenes/nueva?customer=${resource === 'customers' ? item.id : item.customer?.id}${resource === 'devices' ? `&device=${item.id}` : ''}`}><Plus size={16} /> Nueva orden</Link>} />}
+        action={<Link className="button" to={`/ordenes/nueva?customer=${resource === 'customers' ? item.id : item.customer?.id}${resource === 'devices' ? `&device=${item.id}` : ''}`}><Plus size={16} /> Nueva orden</Link>} />}
       {resource === 'products' && <RelatedList title="Movimientos del producto" path="/stock-movements" filter={{ product: item.id }}
         columns={movementColumns} empty="Este producto todavía no tiene movimientos."
-        action={user.canManageWorkshop && <Link className="button" to={`/movimientos/nuevo?product=${item.id}`}><Plus size={16} /> Registrar movimiento</Link>} />}
+        action={<Link className="button" to={`/movimientos/nuevo?product=${item.id}`}><Plus size={16} /> Registrar movimiento</Link>} />}
     </div>
     {deleting && <DeleteDialog config={config} resource={resource} item={item} close={() => setDeleting(false)} />}
   </>;

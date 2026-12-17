@@ -3,7 +3,6 @@ import { useDeferredValue, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation } from '../../api/useMutation.js';
 import { useQuery } from '../../api/useQuery.js';
-import { useAuth } from '../../app/AuthProvider.jsx';
 import { dateRange, dateTimeLabel, moneyLabel, statusLabels } from '../../app/format.js';
 import { useFilters } from '../../app/useFilters.js';
 import { DateFilters } from '../../components/DateFilters.jsx';
@@ -31,7 +30,6 @@ const stepLabels = {
 };
 
 export function RepairList() {
-  const { user } = useAuth();
   const filters = useFilters();
   const orderNumber = useDeferredValue(filters.read('orderNumber').trim());
   const status = filters.read('status');
@@ -41,7 +39,7 @@ export function RepairList() {
 
   return <>
     <PageHeader title="Órdenes de reparación" description="Consultá el estado de los trabajos del taller."
-      actions={user.canManageWorkshop && <Link className="button button--primary" to="/ordenes/nueva"><ClipboardPlus size={18} /> Nueva orden</Link>} />
+      actions={<Link className="button button--primary" to="/ordenes/nueva"><ClipboardPlus size={18} /> Nueva orden</Link>} />
     <Card>
       <div className="filter-bar">
         <SearchField label="Número de orden" value={filters.read('orderNumber')} onChange={(value) => filters.update('orderNumber', value)}
@@ -109,13 +107,12 @@ function PartDialog({ order, close, changed }) {
 }
 
 function RepairRecord({ order, revision, changed, stale }) {
-  const { user } = useAuth();
   const [target, setTarget] = useState('');
   const [partsOpen, setPartsOpen] = useState(false);
   const [page, setPage] = useState(1);
   const history = useQuery(`/repairs/${order.id}/history`, {}, revision);
   const parts = useQuery('/stock-movements', { repairOrder: order.id, page }, revision);
-  const next = user.canManageWorkshop ? nextStatus[order.status] : undefined;
+  const next = nextStatus[order.status];
   const costNeeded = (next === 'IN_REPAIR' && order.estimatedCost == null) ||
     (next === 'REPAIR_COMPLETED' && order.finalCost == null);
 

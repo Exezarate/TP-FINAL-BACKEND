@@ -1,7 +1,6 @@
 import { Activity, AlertTriangle, Box, CalendarDays, CheckCircle2, ClipboardList, Clock3, PackagePlus, Plus, UserRoundPlus, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '../../api/useQuery.js';
-import { useAuth } from '../../app/AuthProvider.jsx';
 import { dateLabel, numberLabel, statusLabels } from '../../app/format.js';
 import { QueryState } from '../../components/Feedback.jsx';
 import { Card, MovementType, PageHeader, Status, Table } from '../../components/UI.jsx';
@@ -55,12 +54,11 @@ function Distribution({ ordersByStatus, total }) {
 }
 
 export function Dashboard() {
-  const { user } = useAuth();
   const data = useQuery('/dashboard');
 
   return <>
     <PageHeader title="Panel del taller" description="Seguí las reparaciones y el inventario desde un solo lugar."
-      actions={user.canManageWorkshop && <>
+      actions={<>
         <Link to="/clientes/nuevo" className="button"><UserRoundPlus size={18} /> Nuevo cliente</Link>
         <Link to="/ordenes/nueva" className="button button--primary"><Plus size={19} /> Nueva orden</Link>
       </>} />
@@ -83,7 +81,7 @@ export function Dashboard() {
               <strong>{numberLabel(dashboard.metrics[key])}</strong>
             </Link>)}
           </div>
-          {user.canManageWorkshop && <Link className="button summary-action" to="/movimientos/nuevo"><PackagePlus size={18} /> Registrar movimiento</Link>}
+          <Link className="button summary-action" to="/movimientos/nuevo"><PackagePlus size={18} /> Registrar movimiento</Link>
         </Card>
       </div>
       <div className="dashboard-activity">

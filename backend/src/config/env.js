@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import { normalizeEmail } from '../utils/normalize.js';
 
 function required(env, key) {
   const value = env[key]?.trim();
@@ -45,7 +44,6 @@ export function readConfig(env = process.env) {
     jwtSecret,
     jwtExpiresIn,
     frontendOrigin: frontendUrl.origin,
-    adminEmail: normalizeEmail(env.WORKSHOP_ADMIN_EMAIL || ''),
     trustProxy: env.RENDER === 'true' || env.VERCEL === '1' ? 1 : false,
     smtp: emailConfigured ? {
       host: emailHost,

@@ -463,7 +463,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"token\": \"<JWT>\",\n    \"user\": {\n      \"id\": \"000000000000000000000001\",\n      \"name\": \"Técnica de ejemplo\",\n      \"email\": \"operador@example.test\",\n      \"isVerified\": true,\n      \"canAccessWorkshop\": true,\n      \"createdAt\": \"2026-12-01T13:00:00.000Z\",\n      \"role\": \"admin\",\n      \"canManageWorkshop\": true\n    }\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"token\": \"<JWT>\",\n    \"user\": {\n      \"id\": \"000000000000000000000001\",\n      \"name\": \"Técnica de ejemplo\",\n      \"email\": \"operador@example.test\",\n      \"isVerified\": true,\n      \"canAccessWorkshop\": true,\n      \"createdAt\": \"2026-12-01T13:00:00.000Z\"\n    }\n  }\n}"
             }
           ]
         },
@@ -521,7 +521,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"data\": {\n    \"id\": \"000000000000000000000001\",\n    \"name\": \"Técnica de ejemplo\",\n    \"email\": \"operador@example.test\",\n    \"isVerified\": true,\n    \"canAccessWorkshop\": true,\n    \"createdAt\": \"2026-12-01T13:00:00.000Z\",\n    \"role\": \"admin\",\n    \"canManageWorkshop\": true\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": \"000000000000000000000001\",\n    \"name\": \"Técnica de ejemplo\",\n    \"email\": \"operador@example.test\",\n    \"isVerified\": true,\n    \"canAccessWorkshop\": true,\n    \"createdAt\": \"2026-12-01T13:00:00.000Z\"\n  }\n}"
             }
           ]
         }

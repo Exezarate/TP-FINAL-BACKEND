@@ -5,7 +5,6 @@ import { send } from '../controllers/respond.js';
 import { stockController } from '../controllers/stockController.js';
 import { requireIdempotency, validateBody, validateId, validateQuery } from '../middlewares/validate.js';
 import { getDashboard } from '../services/dashboardService.js';
-import { HttpError } from '../utils/httpError.js';
 import { bodyFields, queryFields } from '../validators/schemas.js';
 
 function catalogRoutes(resource, fields) {
@@ -21,12 +20,6 @@ function catalogRoutes(resource, fields) {
 
 export function operationalRoutes() {
   const router = Router();
-  router.use((req, _res, next) => {
-    if (req.user.role !== 'admin' && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      throw new HttpError(403, 'ADMIN_REQUIRED', 'Solo la cuenta administradora puede modificar el taller.');
-    }
-    next();
-  });
   router.use('/customers', catalogRoutes('customers', bodyFields.customer));
   router.use('/devices', catalogRoutes('devices', bodyFields.device));
   router.use('/categories', catalogRoutes('categories', bodyFields.category));

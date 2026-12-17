@@ -244,10 +244,27 @@ test('flujo real con React, Axios, Express, SMTP y MongoDB, incluido responsive'
     await button('Ingresar').click();
     await heading('Órdenes por estado');
     assert.equal(await page.locator('.metric').first().locator('strong').textContent(), '4');
-    assert.equal(await page.getByRole('link', { name: 'Nueva orden', exact: true }).count(), 0);
-    await page.getByRole('link', { name: 'TP-000004', exact: true }).click();
+    await link('Nueva orden').waitFor();
+    await page.getByRole('link', { name: 'TP-000001', exact: true }).click();
     await heading('Historial de estados');
-    assert.equal(await page.getByRole('link', { name: 'Editar orden', exact: true }).count(), 0);
+    await page.getByRole('link', { name: 'Editar orden', exact: true }).waitFor();
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await link('Inicio').click();
+    await link('Registrar movimiento').click();
+    await field('Producto').selectOption({ label: 'Módulo de pantalla · PAN-001' });
+    await field('Cantidad').fill('2');
+    await field('Motivo').fill('Entrada de la segunda cuenta');
+    await button('Registrar movimiento').click();
+    await heading('Entrada · Módulo de pantalla');
+
+    await link('Volver').click();
+    await link('Registrar movimiento').click();
+    await field('Producto').selectOption({ label: 'Módulo de pantalla · PAN-001' });
+    await field('Tipo de movimiento').selectOption('EXIT');
+    await field('Cantidad').fill('1');
+    await field('Motivo').fill('Salida de la segunda cuenta');
+    await button('Registrar movimiento').click();
+    await heading('Salida · Módulo de pantalla');
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser?.close();
